@@ -132,6 +132,18 @@ button { cursor: pointer; }
 .dato-txt { flex: 1; min-width: 0; }
 .dato-txt .ind-eti { font-size: 13px; }
 .dato-sub { font-size: 12px; color: var(--tinta3); line-height: 1.25; }
+.rios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.rio { padding: 8px 10px; border: 1px solid var(--trazo); border-left-width: 5px; border-radius: 8px; }
+.rio-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rio-nom { font-size: 15px; }
+.rio-val { font-size: 18px; font-weight: 700; }
+.rio-barra { width: 100%; height: 30px; display: block; margin: 4px 0 2px; }
+.rio-curva { width: 100%; height: 74px; display: block; margin: 2px 0 4px; }
+.rio-sub { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 11px; letter-spacing: .04em; color: var(--tinta3); margin-top: 6px; }
+.rio-sub b { font-size: 12.5px; letter-spacing: .02em; }
+.rio-vel { margin-bottom: 2px; }
+.rio-pie { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--tinta2); }
+.rio-estado { text-transform: uppercase; letter-spacing: .03em; font-size: 12px; }
 .banco-form { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin: 8px 0; }
 .banco-form label { font-size: 13px; color: var(--tinta2); display: flex; flex-direction: column; gap: 2px; }
 .banco-vigente td { font-weight: 700; background: var(--hoja2); }
@@ -1386,8 +1398,10 @@ function extrasDeHoras(V) {
   return { cape: ca.length ? Math.max.apply(null, ca) : null, cero: ce.length ? ce[0] : null, suelo: su.length ? Math.min.apply(null, su) : null };
 }
 function parametros(o) { return Object.keys(o).map(function (k) { return k + "=" + encodeURIComponent(o[k]); }).join("&"); }
-function pedir(url) {
-  return fetch(url).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+function pedir(url, ms) {
+  var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, ms || 8000) : null;
+  return fetch(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .then(function (v) { if (t) clearTimeout(t); return v; }, function (e) { if (t) clearTimeout(t); throw e; });
 }
 function distanciaKm(lat1, lon1, lat2, lon2) {
   var r = Math.PI / 180, dy = (lat2 - lat1) * 111.2, dx = (lon2 - lon1) * 111.2 * Math.cos(lat1 * r);
@@ -2701,6 +2715,7 @@ function radarEsquema(datos, op) {
     barra.value = cu.length;
     function mostrar(k) {
       k_ = k; barra.value = k;
+      if (typeof op.alTiempo === "function") op.alTiempo(k >= cu.length ? null : cu[k].t);   // el panel LAN mueve su imagen del radar con los rayos
       gA.setAttribute("visibility", k >= cu.length ? "visible" : "hidden");
       if (k >= cu.length) { hora_.textContent = ""; pintarRayos(ra && ra.lista); return; }
       pintarRayos(cu[k].lista, true);
@@ -2728,7 +2743,7 @@ function radarEsquema(datos, op) {
     if (window.ResizeObserver) new ResizeObserver(pedir_).observe(marco);
   }
   sec.appendChild(el("div", { "class": "radar-ley" }, [
-    el("span", {}, [el("i", { "class": "ley-rayo" }), "rayos de los últimos 20 min"]), el("span", {}, [el("i", { "class": "ley-rayo ley-rayo-v" }), "rayos anteriores"]), el("span", {}, [el("i", { "class": "ley-nucleo" }), "núcleo de radar"]),
+    el("span", {}, [leyendaRayo(true), "rayos de los últimos 20 min"]), el("span", {}, [leyendaRayo(false), "rayos anteriores"]), el("span", {}, [el("i", { "class": "ley-nucleo" }), "núcleo de radar"]),
     el("span", {}, [el("i", { "class": "ley-foco" }), "foco de calor"])]));
   // Una línea por parte: qué hay, o que no hay nada, o que el dato está viejo.
   var lineas = [];
@@ -2776,6 +2791,110 @@ function radarEsquema(datos, op) {
   sec.appendChild(el("p", { "class": "f-pie" }, [(d.fuentes || "VPS") + (d.revisado ? " · revisado " + dosHoras(d.revisado) : "") + ".",
     viejo !== null && viejo > 15 ? el("b", { "class": "nivel nivel-amarillo", text: " Dato de hace " + viejo + " min." }) : ""]));
   return sec;
+}
+function leyendaRayo(nuevo) {
+  var s_ = svg("svg", { viewBox: "0 0 8 12", width: 8, height: 12, "aria-hidden": "true", style: "display:inline-block;vertical-align:middle;margin-right:5px" });
+  s_.appendChild(svg("path", { d: "M5.5 0.5l-4 6.5h4l-2.5 5", fill: "none", stroke: nuevo ? "var(--n-amarillo)" : "var(--tinta2)", "stroke-width": nuevo ? 1.5 : 1,
+    "stroke-linecap": "round", "stroke-linejoin": "round", opacity: nuevo ? 1 : 0.7 }));
+  return s_;
+}
+function baldosasDe(lat, lon, km) {
+  var dLat = km / 111, dLon = km / (111 * Math.max(Math.cos(lat * Math.PI / 180), 0.2)), out = {};
+  [lat - dLat, lat + dLat].forEach(function (a) { [lon - dLon, lon + dLon].forEach(function (o) { out[Math.floor(a / 2) * 2 + "_" + Math.floor(o / 2) * 2] = 1; }); });
+  return Object.keys(out);
+}
+function relativo(lat0, lon0, lat, lon) {
+  var dy = (lat - lat0) * 111.2, dx = (lon - lon0) * 111.2 * Math.cos(lat0 * Math.PI / 180);
+  return { dx: dx, dy: dy, km: Math.sqrt(dx * dx + dy * dy), rumbo: (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360 };
+}
+function desdeKmRumbo(lat0, lon0, km, g) {
+  var a = g * Math.PI / 180;
+  return { lat: lat0 + km * Math.cos(a) / 111.2, lon: lon0 + km * Math.sin(a) / (111.2 * Math.cos(lat0 * Math.PI / 180)) };
+}
+function pedirRadar(lugar) {
+  var clave = lugar.lat + "," + lugar.lon;
+  if (radarLeido.en && radarLeido.lugar === clave && Date.now() - radarLeido.en < 5 * 60000) return Promise.resolve();
+  var bald = baldosasDe(lugar.lat, lugar.lon, RADIO_RADAR + 10);
+  function suave(p) { return p.catch(function () { return null; }); }
+  return Promise.all([suave(pedir(DATOS_VPS + "cerca.json")), suave(pedir(DATOS_VPS + "rayos/indice.json")), suave(pedir(DATOS_VPS + "focos_pais.json"))].concat(
+    bald.map(function (k) { return radarLeido.base[k] ? Promise.resolve(radarLeido.base[k]) : suave(pedir(DATOS_VPS + "base/" + k + ".json")); }))).then(function (r) {
+    radarLeido.cerca = r[0] || radarLeido.cerca; radarLeido.indice = r[1]; radarLeido.focos = r[2] || radarLeido.focos;
+    bald.forEach(function (k, i) { if (r[3 + i]) radarLeido.base[k] = r[3 + i]; });
+    // Solo las baldosas del índice tienen rayos: las demás darían 404.
+    var con = r[1] ? bald.filter(function (k) { return (r[1].baldosas || []).indexOf(k) >= 0; }) : [];
+    var nuevos = {};
+    return Promise.all(con.map(function (k) { return suave(pedir(DATOS_VPS + "rayos/" + k + ".json")).then(function (x) { if (x) nuevos[k] = x; }); })).then(function () {
+      radarLeido.rayos = nuevos; radarLeido.baldosas = bald; radarLeido.en = Date.now(); radarLeido.lugar = clave;
+    });
+  });
+}
+function armarRadar(lugar) {
+  var R = RADIO_RADAR, X = radarLeido, cer = X.cerca, lp = cer && cer.centro, ahora = Date.now();
+  var dLP = lp ? relativo(lugar.lat, lugar.lon, lp.lat, lp.lon).km : null, esLP = dLP !== null && dLP <= 5;
+  function rel(lat, lon) { return relativo(lugar.lat, lugar.lon, lat, lon); }
+  var datos = { centro: { nombre: String(lugar.nombre).split(",")[0], lat: lugar.lat, lon: lugar.lon },
+    revisado: (X.indice && X.indice.revisado) || (cer && cer.revisado) || null,
+    fuentes: "Rayos y focos: GOES-19 (NOAA)" + (dLP !== null && dLP <= 90 ? " · radar: OHMC" : "") + " · base: IGN (CC BY 4.0) · Natural Earth" };
+  // Rayos: la última hora para el dibujo fijo; todas las horas, por tramo, para la animación.
+  var porTramo = {}, hora = [];
+  Object.keys(X.rayos).forEach(function (k) {
+    (X.rayos[k].tramos || []).forEach(function (tr) {
+      porTramo[tr.t] = porTramo[tr.t] || [];
+      (tr.celdas || []).forEach(function (c) {
+        var p = rel(c[0], c[1]);
+        if (p.km > R) return;
+        var r = { km: p.km, rumbo: p.rumbo, n: c[2], hora: tr.t };
+        porTramo[tr.t].push(r);
+        if (ahora - new Date(tr.t).getTime() <= 60 * 60000) hora.push(r);
+      });
+    });
+  });
+  datos.rayos = X.indice ? { hora: X.indice.revisado, lista: hora } : null;
+  var cuadros = Object.keys(porTramo).sort().map(function (t) { return { t: t, lista: porTramo[t] }; });
+  // Tormenta: en La Población, la del VPS, que es la misma regla del aviso al teléfono. En otro lugar, esa regla
+  // con los rayos: 3 o más a 60 km en 15 min (los dos últimos tramos), o uno a 20 km o menos, o a 10.
+  if (esLP) datos.tormenta = cer.tormenta;
+  else if (X.indice) {
+    var rec = hora.filter(function (r) { return ahora - new Date(r.hora).getTime() <= 20 * 60000; });
+    var n = rec.reduce(function (s, r) { return s + (r.n || 1); }, 0), c0 = rec.slice().sort(function (a, b) { return a.km - b.km; })[0];
+    var e = !c0 ? "sin_tormenta" : c0.km <= 10 ? "en_zona" : c0.km <= 20 ? "cerca" : n >= 3 ? "acercandose" : "sin_tormenta";
+    datos.tormenta = { estado: e, nivel: NIVEL_ESTADO[e], km: e === "sin_tormenta" ? null : c0.km, rumbo: e === "sin_tormenta" ? null : c0.rumbo, origen: "rayos" };
+  } else datos.tormenta = null;
+  // Núcleos del radar: vienen desde La Población y se pasan al lugar elegido, si está a 90 km o menos.
+  var op = { radioKm: R, cuadros: cuadros, sinHumo: !esLP };
+  if (!cer || dLP > 90) op.notaRadar = "Radar: solo alrededor de La Población (OHMC)";
+  else if (cer.nucleos) {
+    function moverNucleo(q) { var g = desdeKmRumbo(lp.lat, lp.lon, q.km, q.rumbo), p = rel(g.lat, g.lon); return { km: p.km, rumbo: p.rumbo, hora: q.hora }; }
+    datos.nucleos = { hora: cer.nucleos.hora, lista: (cer.nucleos.lista || []).map(function (q) {
+      var m = moverNucleo(q); return { radar: q.radar, km: m.km, rumbo: m.rumbo, dbz: q.dbz, radares: q.radares, hora: q.hora, trayecto: (q.trayecto || []).map(moverNucleo) };
+    }) };
+  } else datos.nucleos = null;
+  if (esLP) datos.humo = cer.humo;
+  // Focos de todo el país a 50 km del lugar. En La Población, el nivel del VPS (incluye el riesgo de incendio).
+  if (X.focos) {
+    var fl = (X.focos.focos || []).map(function (f) { var p = rel(f.lat, f.lon); return { km: p.km, rumbo: p.rumbo, mw: f.mw, hora: f.ultima, veces: f.veces }; })
+      .filter(function (f) { return f.km <= 50; }).sort(function (a, b) { return a.km - b.km; });
+    datos.focos = { hora: X.focos.imagen, lista: fl, nivel: esLP && cer.focos ? cer.focos.nivel : fl.length ? nivelFoco(fl[0].km, null) : null };
+  } else datos.focos = null;
+  // La base: rutas y ríos que pasan por el círculo, y localidades adentro, en km desde el centro.
+  var base = { rutas: [], rutasProv: [], rios: [], localidades: [] }, vistas = {};
+  (X.baldosas || []).forEach(function (k) {
+    var bb = X.base[k]; if (!bb) return;
+    ["rutas", "rios"].forEach(function (tipo) {
+      (bb[tipo] || []).forEach(function (ln) {
+        var pts = (ln.p || []).map(function (q) { var p = rel(q[0], q[1]); return [p.dx, p.dy, p.km]; });
+        if (pts.some(function (q) { return q[2] <= R * 1.1; })) base[tipo === "rutas" && !/^RN/.test(String(ln.n || "")) ? "rutasProv" : tipo].push(pts.map(function (q) { return [q[0], q[1]]; }));
+      });
+    });
+    (bb.localidades || []).forEach(function (l) {
+      if (vistas[l.n + l.lat]) return; vistas[l.n + l.lat] = 1;
+      var p = rel(l.lat, l.lon); if (p.km <= R) base.localidades.push({ n: l.n, dx: p.dx, dy: p.dy, pob: l.pob, km: p.km });
+    });
+  });
+  // Primero las ciudades grandes; después, las más cercanas.
+  base.localidades.sort(function (a, b) { return (b.pob ? 1 : 0) - (a.pob ? 1 : 0) || a.km - b.km; });
+  op.base = base;
+  return { datos: datos, op: op };
 }
 function tablaFranjasT(dias, hAhora) {
   var CORTO = ["Madrug.", "Mañana", "Mediod.", "Tarde", "Noche"];
@@ -2985,6 +3104,9 @@ function cabeceraI(A, horas) {
       max !== null ? el("span", {}, [flechaI(true), marcado("calor", max, Math.round(max) + "°")]) : null,
       min ? el("span", {}, [flechaI(false), marcaTemp(min.temp, Math.round(min.temp) + "°"), el("small", { text: " " + min.h + " h" })]) : null])]);
 }
+var radarLeido = { cerca: null, indice: null, focos: null, rayos: {}, base: {}, en: 0, lugar: "" };
+var NIVEL_ESTADO = { sin_tormenta: null, acercandose: "amarillo", cerca: "naranja", en_zona: "rojo" };
+var RADIO_RADAR = 60;
 var ICONOS = {
   humedad: ["M12 3.5s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10.5 12 3.5 12 3.5z"],
   viento: ["M3 9h11a3 3 0 1 0-3-3", "M3 14h15a3 3 0 1 1-3 3", "M3 19h6"],
@@ -3110,111 +3232,10 @@ function bandaDelLugar() {
   if (viejo !== null && viejo > ALERTAS_VIEJAS_MIN) b.appendChild(el("p", { "class": "nota", style: "margin:6px 0 0", text: "Dato viejo: las alertas se revisaron hace " + viejo + " min." }));
   return b;
 }
-// Tormenta, rayos y focos alrededor del lugar elegido, de todo el país (VPS, 15/11). Radar y humo, solo alrededor
-// de La Población (cerca.json): los radares del OHMC cubren el centro del país. Todo estático en datos.entresijo.org,
-// en baldosas de 2°: se baja solo lo que toca el círculo. Se pide como mucho cada 5 minutos.
-var DATOS_VPS = "https://datos.entresijo.org/", RADIO_RADAR = 60;
-var radarLeido = { cerca: null, indice: null, focos: null, rayos: {}, base: {}, en: 0, lugar: "" };
-function baldosasDe(lat, lon, km) {
-  var dLat = km / 111, dLon = km / (111 * Math.max(Math.cos(lat * Math.PI / 180), 0.2)), out = {};
-  [lat - dLat, lat + dLat].forEach(function (a) { [lon - dLon, lon + dLon].forEach(function (o) { out[Math.floor(a / 2) * 2 + "_" + Math.floor(o / 2) * 2] = 1; }); });
-  return Object.keys(out);
-}
-// Distancia y rumbo en el plano (a 50 km la diferencia con la esfera es de metros).
-function relativo(lat0, lon0, lat, lon) {
-  var dy = (lat - lat0) * 111.2, dx = (lon - lon0) * 111.2 * Math.cos(lat0 * Math.PI / 180);
-  return { dx: dx, dy: dy, km: Math.sqrt(dx * dx + dy * dy), rumbo: (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360 };
-}
-function desdeKmRumbo(lat0, lon0, km, g) {
-  var a = g * Math.PI / 180;
-  return { lat: lat0 + km * Math.cos(a) / 111.2, lon: lon0 + km * Math.sin(a) / (111.2 * Math.cos(lat0 * Math.PI / 180)) };
-}
-function pedirRadar(lugar) {
-  var clave = lugar.lat + "," + lugar.lon;
-  if (radarLeido.en && radarLeido.lugar === clave && Date.now() - radarLeido.en < 5 * 60000) return Promise.resolve();
-  var bald = baldosasDe(lugar.lat, lugar.lon, RADIO_RADAR + 10);
-  function suave(p) { return p.catch(function () { return null; }); }
-  return Promise.all([suave(pedir(DATOS_VPS + "cerca.json")), suave(pedir(DATOS_VPS + "rayos/indice.json")), suave(pedir(DATOS_VPS + "focos_pais.json"))].concat(
-    bald.map(function (k) { return radarLeido.base[k] ? Promise.resolve(radarLeido.base[k]) : suave(pedir(DATOS_VPS + "base/" + k + ".json")); }))).then(function (r) {
-    radarLeido.cerca = r[0] || radarLeido.cerca; radarLeido.indice = r[1]; radarLeido.focos = r[2] || radarLeido.focos;
-    bald.forEach(function (k, i) { if (r[3 + i]) radarLeido.base[k] = r[3 + i]; });
-    // Solo las baldosas del índice tienen rayos: las demás darían 404.
-    var con = r[1] ? bald.filter(function (k) { return (r[1].baldosas || []).indexOf(k) >= 0; }) : [];
-    var nuevos = {};
-    return Promise.all(con.map(function (k) { return suave(pedir(DATOS_VPS + "rayos/" + k + ".json")).then(function (x) { if (x) nuevos[k] = x; }); })).then(function () {
-      radarLeido.rayos = nuevos; radarLeido.baldosas = bald; radarLeido.en = Date.now(); radarLeido.lugar = clave;
-    });
-  });
-}
-var NIVEL_ESTADO = { sin_tormenta: null, acercandose: "amarillo", cerca: "naranja", en_zona: "rojo" };
-function armarRadar(lugar) {
-  var R = RADIO_RADAR, X = radarLeido, cer = X.cerca, lp = cer && cer.centro, ahora = Date.now();
-  var dLP = lp ? relativo(lugar.lat, lugar.lon, lp.lat, lp.lon).km : null, esLP = dLP !== null && dLP <= 5;
-  function rel(lat, lon) { return relativo(lugar.lat, lugar.lon, lat, lon); }
-  var datos = { centro: { nombre: String(lugar.nombre).split(",")[0], lat: lugar.lat, lon: lugar.lon },
-    revisado: (X.indice && X.indice.revisado) || (cer && cer.revisado) || null,
-    fuentes: "Rayos y focos: GOES-19 (NOAA)" + (dLP !== null && dLP <= 90 ? " · radar: OHMC" : "") + " · base: IGN (CC BY 4.0) · Natural Earth" };
-  // Rayos: la última hora para el dibujo fijo; todas las horas, por tramo, para la animación.
-  var porTramo = {}, hora = [];
-  Object.keys(X.rayos).forEach(function (k) {
-    (X.rayos[k].tramos || []).forEach(function (tr) {
-      porTramo[tr.t] = porTramo[tr.t] || [];
-      (tr.celdas || []).forEach(function (c) {
-        var p = rel(c[0], c[1]);
-        if (p.km > R) return;
-        var r = { km: p.km, rumbo: p.rumbo, n: c[2], hora: tr.t };
-        porTramo[tr.t].push(r);
-        if (ahora - new Date(tr.t).getTime() <= 60 * 60000) hora.push(r);
-      });
-    });
-  });
-  datos.rayos = X.indice ? { hora: X.indice.revisado, lista: hora } : null;
-  var cuadros = Object.keys(porTramo).sort().map(function (t) { return { t: t, lista: porTramo[t] }; });
-  // Tormenta: en La Población, la del VPS, que es la misma regla del aviso al teléfono. En otro lugar, esa regla
-  // con los rayos: 3 o más a 60 km en 15 min (los dos últimos tramos), o uno a 20 km o menos, o a 10.
-  if (esLP) datos.tormenta = cer.tormenta;
-  else if (X.indice) {
-    var rec = hora.filter(function (r) { return ahora - new Date(r.hora).getTime() <= 20 * 60000; });
-    var n = rec.reduce(function (s, r) { return s + (r.n || 1); }, 0), c0 = rec.slice().sort(function (a, b) { return a.km - b.km; })[0];
-    var e = !c0 ? "sin_tormenta" : c0.km <= 10 ? "en_zona" : c0.km <= 20 ? "cerca" : n >= 3 ? "acercandose" : "sin_tormenta";
-    datos.tormenta = { estado: e, nivel: NIVEL_ESTADO[e], km: e === "sin_tormenta" ? null : c0.km, rumbo: e === "sin_tormenta" ? null : c0.rumbo, origen: "rayos" };
-  } else datos.tormenta = null;
-  // Núcleos del radar: vienen desde La Población y se pasan al lugar elegido, si está a 90 km o menos.
-  var op = { radioKm: R, cuadros: cuadros, sinHumo: !esLP };
-  if (!cer || dLP > 90) op.notaRadar = "Radar: solo alrededor de La Población (OHMC)";
-  else if (cer.nucleos) {
-    function moverNucleo(q) { var g = desdeKmRumbo(lp.lat, lp.lon, q.km, q.rumbo), p = rel(g.lat, g.lon); return { km: p.km, rumbo: p.rumbo, hora: q.hora }; }
-    datos.nucleos = { hora: cer.nucleos.hora, lista: (cer.nucleos.lista || []).map(function (q) {
-      var m = moverNucleo(q); return { radar: q.radar, km: m.km, rumbo: m.rumbo, dbz: q.dbz, radares: q.radares, hora: q.hora, trayecto: (q.trayecto || []).map(moverNucleo) };
-    }) };
-  } else datos.nucleos = null;
-  if (esLP) datos.humo = cer.humo;
-  // Focos de todo el país a 50 km del lugar. En La Población, el nivel del VPS (incluye el riesgo de incendio).
-  if (X.focos) {
-    var fl = (X.focos.focos || []).map(function (f) { var p = rel(f.lat, f.lon); return { km: p.km, rumbo: p.rumbo, mw: f.mw, hora: f.ultima, veces: f.veces }; })
-      .filter(function (f) { return f.km <= 50; }).sort(function (a, b) { return a.km - b.km; });
-    datos.focos = { hora: X.focos.imagen, lista: fl, nivel: esLP && cer.focos ? cer.focos.nivel : fl.length ? nivelFoco(fl[0].km, null) : null };
-  } else datos.focos = null;
-  // La base: rutas y ríos que pasan por el círculo, y localidades adentro, en km desde el centro.
-  var base = { rutas: [], rutasProv: [], rios: [], localidades: [] }, vistas = {};
-  (X.baldosas || []).forEach(function (k) {
-    var bb = X.base[k]; if (!bb) return;
-    ["rutas", "rios"].forEach(function (tipo) {
-      (bb[tipo] || []).forEach(function (ln) {
-        var pts = (ln.p || []).map(function (q) { var p = rel(q[0], q[1]); return [p.dx, p.dy, p.km]; });
-        if (pts.some(function (q) { return q[2] <= R * 1.1; })) base[tipo === "rutas" && !/^RN/.test(String(ln.n || "")) ? "rutasProv" : tipo].push(pts.map(function (q) { return [q[0], q[1]]; }));
-      });
-    });
-    (bb.localidades || []).forEach(function (l) {
-      if (vistas[l.n + l.lat]) return; vistas[l.n + l.lat] = 1;
-      var p = rel(l.lat, l.lon); if (p.km <= R) base.localidades.push({ n: l.n, dx: p.dx, dy: p.dy, pob: l.pob, km: p.km });
-    });
-  });
-  // Primero las ciudades grandes; después, las más cercanas.
-  base.localidades.sort(function (a, b) { return (b.pob ? 1 : 0) - (a.pob ? 1 : 0) || a.km - b.km; });
-  op.base = base;
-  return { datos: datos, op: op };
-}
+// Tormenta, rayos y focos alrededor del lugar elegido: el armado de los datos (pedirRadar, armarRadar) es una pieza
+// COMPARTIDA con el panel LAN y vive en panel_ui.html (usuario, 1/12: "se avanza en piezas comunes"). Cada cáscara
+// dice de dónde leer: acá, de datos.entresijo.org.
+var DATOS_VPS = "https://datos.entresijo.org/";
 function pieAlertas() {
   var d = alertasLeidas.datos;
   if (!d) return el("p", { "class": "nota pie-datos", text: "No se pudieron consultar las alertas del SMN." });
@@ -3338,6 +3359,7 @@ function pintarLeido() {
   $("m-leido").title = h ? "Actualizado a las " + h : "";
   $("b-actualizar").classList.remove("girando");
 }
+var cargaId = 0;
 function cargar(lugar) {
   UI.lugar = lugar;
   $("m-leido").textContent = "Consultando…";
@@ -3348,12 +3370,30 @@ function cargar(lugar) {
     daily: "sunrise,sunset" });
   var icon = API + parametros({ latitude: lugar.lat, longitude: lugar.lon, timezone: "auto", past_days: 1, forecast_days: 7, models: "icon_seamless", hourly: "temperature_2m" });
   var aire = AIRE + parametros({ latitude: lugar.lat, longitude: lugar.lon, timezone: "auto", current: "pm2_5,us_aqi" });
-  return Promise.all([pedir(pron), pedir(aire).catch(function () { return null; }), estacionCerca(lugar), pedirAlertas(), pedirRadar(lugar).catch(function () { return null; }), pedir(icon).catch(function () { return null; })]).then(function (r) {
-    UI.cerca = armarRadar(lugar);
-    UI.loc = lugar.nombre; UI.locVivo = aVivo(r[0], r[1], r[5], r[2]); UI.estacion = r[2]; capturadoEn = Date.now(); aLectura(UI.locVivo);
+  // Lo principal es el pronóstico (12 s y un reintento): se pinta apenas llega. La estación y el ICON se esperan hasta 2 s, para no
+  // mostrar un instante la temperatura del modelo; el resto (aire, alertas, radar) se suma cuando llegue. Nada de eso frena la página.
+  var tok = ++cargaId, parte = { p: null, aire: null, icon: null, est: null, radar: false }, pintado = false, pend = null;
+  function armar() {
+    if (tok !== cargaId || !parte.p) return;
+    pintado = true;
+    try {
+      UI.cerca = parte.radar ? armarRadar(lugar) : null;
+      UI.loc = lugar.nombre; UI.locVivo = aVivo(parte.p, parte.aire, parte.icon, parte.est); UI.estacion = parte.est; aLectura(UI.locVivo);
+      pintar(); pintarLeido();
+    } catch (e) { console.error(e); $("m-leido").textContent = "Error al mostrar los datos"; $("b-actualizar").classList.remove("girando"); }
+  }
+  function repintar() { if (!pintado) return; clearTimeout(pend); pend = setTimeout(armar, 300); }
+  function suma(promesa, f) { return promesa.then(function (x) { if (tok === cargaId) { f(x); repintar(); } }).catch(function () { /* esa parte no llegó: la página sigue sin ella */ }); }
+  function conReintento(f) { return f().catch(function () { return new Promise(function (r) { setTimeout(r, 1500); }).then(f); }); }
+  return conReintento(function () { return pedir(pron, 12000); }).then(function (p) {
+    if (tok !== cargaId) return;
+    parte.p = p; capturadoEn = Date.now();
     try { localStorage.setItem("clima-lugar", JSON.stringify(lugar)); } catch (e) { /* solo es comodidad */ }
-    // Un error al dibujar no es falta de conexión: se dice distinto y queda en la consola.
-    try { pintar(); pintarLeido(); } catch (e) { console.error(e); $("m-leido").textContent = "Error al mostrar los datos"; $("b-actualizar").classList.remove("girando"); }
+    var rapidas = [suma(estacionCerca(lugar), function (x) { parte.est = x; }), suma(pedir(icon, 12000), function (x) { parte.icon = x; })];
+    suma(pedir(aire, 8000), function (x) { parte.aire = x; });
+    suma(pedirAlertas(), function () { });
+    suma(pedirRadar(lugar), function () { parte.radar = true; });
+    return Promise.race([Promise.all(rapidas), new Promise(function (r) { setTimeout(r, 2000); })]).then(armar);
   }).catch(function () {
     $("b-actualizar").classList.remove("girando");
     if (UI.locVivo) { $("m-leido").textContent = "Sin conexión: datos anteriores"; return; }
