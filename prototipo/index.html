@@ -2191,10 +2191,13 @@ function datosAhora() {
   var cieloTxt = !modeloLlueve || mide ? (a.condicion || "") : sabe ? (CIELO[clase] || "Nublado") : (a.condicion || "") + ", según el modelo";
   // Lo observado le gana al modelo: con tormenta según el VPS (nivel de cerca.json) o un rayo a 30 km o menos en los últimos
   // 20 min, el cielo no puede decir "Despejado". El 22/11 decía "Despejado" con 453 rayos a 60 km (pregunta del usuario, 23/11).
-  var dc = UI.cerca && UI.cerca.datos, niv = dc && dc.tormenta && dc.tormenta.nivel, rayoCerca = dc && dc.rayos && (dc.rayos.lista || []).some(function (r) { var m = minDesde(r.hora); return r.km <= 30 && m !== null && m <= 20; });
+  var ofi = oficialVigente(), dc = UI.cerca && UI.cerca.datos, niv = ofi ? (ofi.tormenta && ofi.tormenta.nivel) : (dc && dc.tormenta && dc.tormenta.nivel), rayoCerca = !ofi && dc && dc.rayos && (dc.rayos.lista || []).some(function (r) { var m = minDesde(r.hora); return r.km <= 30 && m !== null && m <= 20; });
   var tor = niv === "rojo" ? "Tormenta en la zona" : niv === "naranja" || rayoCerca ? "Tormenta cerca" : "";  // amarillo: queda el cielo del modelo; la tormenta en aproximación va en los indicadores de AHORA
   if (tor) { cieloTxt = tor; clase = "tormenta"; }
-  return { temp: med.medido && hay(med.temp) ? med.temp : a.temp_c, med: med, cielo: cieloTxt, icono: tor ? "rayo" : iconoCielo(clase, mide || (modeloLlueve && !sabe) ? "lluvia" : ""), hum: a.humidity,
+  // Llueve: lo dice el boletín (con su hora) o lo mide la estación; lo que diga el modelo no alcanza para afirmarlo.
+  var llueveOf = !!(ofi && ofi.lluvia && ofi.lluvia.llueve), fuenteLluvia = llueveOf && !mide ? "según el boletín de las " + dosHoras(ofi.generado) : "";
+  if (llueveOf && !tor) { cieloTxt = "Llueve"; llueve = true; }
+  return { temp: med.medido && hay(med.temp) ? med.temp : a.temp_c, med: med, cielo: cieloTxt, icono: tor ? "rayo" : iconoCielo(clase, mide || llueveOf || (modeloLlueve && !sabe) ? "lluvia" : ""), fuenteLluvia: fuenteLluvia, hum: a.humidity,
     lluviaModelo: modeloLlueve && !mide && !hacePoco, sinLluviaMedida: sabe && !mide, lluviaHora: hacePoco ? med.lluvia_1h : null,
     viento: med.medido && hay(med.viento) ? med.viento : a.wind_kph, vientoMedido: med.medido && hay(med.viento), dir: a.wind_dir ? "del " + a.wind_dir : "",
     rafaga: a.gust_kph, presion: a.pressure_mb, llovio: med.medido && hay(med.lluvia_dia) ? med.lluvia_dia : llovio, lloviendo: llueve, modelo: a.temp_c };
@@ -2546,7 +2549,7 @@ function recuadrosF(A, horas, x, op) {
   if (minN && colorDe("frio", minN.temp)) dato(true, colorDe("frio", minN.temp), "termo", marcado("frio", minN.temp, Math.round(minN.temp) + "°"), "mínima a las " + minN.h);
   // Lluvia: atención desde 40 % o si ya llueve.
   var pp = pico ? pico.prob || 0 : 0;
-  if (A.lloviendo) dato(true, "lluvia", "lluvia", "Llueve", "medido en los últimos 20 min", 190);
+  if (A.lloviendo) dato(true, "lluvia", "lluvia", "Llueve", A.fuenteLluvia || "medido en los últimos 20 min", 190);
   else dato(pp >= 40, pp >= 70 ? "amarillo" : "lluvia", "lluvia", marcado("prob", pp, pp + " %"), pp >= 20 ? (mm >= 0.1 ? mm1(mm) + (noche ? " esta noche" : " hoy") + " · pico " + pico.h + " h" : "pico " + pico.h + " h") : noche ? "lluvia esta noche" : "lluvia hoy");
   if (hay(A.lluviaHora)) dato(false, "", "pluviometro", mm1(A.lluviaHora), "en la última hora; ahora no llueve");
   if (A.lluviaModelo) dato(false, "", "pluviometro", A.sinLluviaMedida ? "0 mm" : "Lluvia", A.sinLluviaMedida ? "medido en 1 h; el modelo da lluvia" : "ahora, según el modelo");
@@ -2981,7 +2984,7 @@ function tableroI(v, viene, radar, primero) {
   var zAyer = ay ? el("div", { "class": "zona-h zona-ayer" }, [el("p", { "class": "bloque-eti", text: "AYER" }),
     ay.max !== null ? el("div", { "class": "za-temp din" }, [marcado("calor", ay.max, Math.round(ay.max) + "°"), el("small", {}, [" / ", marcado("frio", ay.min, Math.round(ay.min) + "°")])]) : null,
     ay.mm !== null && ay.mm >= 0.1 ? el("div", { "class": "za-linea" }, [icono("pluviometro", 16), marcado("lluvia", ay.mm, mm1(ay.mm))]) : null]) : null;
-  var zAhora = el("div", { "class": "zona-h zona-ahora" }, [el("p", { "class": "bloque-eti" }, ["AHORA", el("span", { text: A.med.medido ? " · medido " + dosHoras(A.med.hora) : " · modelo" })]), cabeceraI(A, horas), filaAhoraI(A, horas, x)]);
+  var zAhora = el("div", { "class": "zona-h zona-ahora" }, [el("p", { "class": "bloque-eti" }, ["AHORA", el("span", { text: (A.med.medido ? " · medido " + dosHoras(A.med.hora) : " · modelo") + (oficialVigente() ? " · boletín " + dosHoras(oficialVigente().generado) : "") })]), cabeceraI(A, horas), filaAhoraI(A, horas, x)]);
   function rot(d, k) { return etiquetaDia({ fecha: d.fecha, desfase: 1 }); }
   var zProx = el("div", { "class": "zona-h zona-prox" }, [el("p", { "class": "bloque-eti", text: "PRONÓSTICO" }),
     el("div", { "class": "mini-dias" }, dias.map(function (d, k) { return miniDiaI(d, rot(d, k), k === 0, sel && d.fecha === sel.fecha); }))]);
@@ -3071,6 +3074,8 @@ function datosListaI(A) {
   r(6, "monte", hay(ex.cero) ? fmt(Math.round(ex.cero)) + " m" : null, "Cero térmico");
   r(hay(ex.cape) ? (ex.cape >= umbral("OM_CAPE_TORMENTA") ? 60 : 8) : 0, "rayo", hay(ex.cape) ? nivelCAPE(ex.cape) : null, hay(ex.cape) ? "CAPE " + fmt(Math.round(ex.cape)) : "CAPE");
   r(hay(ex.suelo) ? (ex.suelo <= 2 ? 60 : 6) : 0, "suelo", hay(ex.suelo) ? fmt(Math.round(ex.suelo * 10) / 10) + "°" : null, "Suelo, mínima");
+  var o24 = oficialVigente() && oficialVigente().lluvia_24h;
+  r(o24 && hay(o24.max_mm) && o24.max_mm > 0 ? 8 + o24.max_mm * 1.5 : 0, "pluviometro", o24 && hay(o24.max_mm) && o24.max_mm > 0 ? fmt(o24.max_mm) + " mm" : null, "Lluvia, 24 h");
   r(est && typeof est.Lluvia_mm_7dias === "number" ? 8 + est.Lluvia_mm_7dias : 0, "pluviometro", est && typeof est.Lluvia_mm_7dias === "number" ? fmt(est.Lluvia_mm_7dias) + " mm" : null, "Lluvia, 7 días");
   if (as.sale_sol && as.pone_sol) {
     var dia_ = hm < aMin(as.pone_sol) && hm >= aMin(as.sale_sol), falta = (aMin(dia_ ? as.pone_sol : as.sale_sol) - hm + 1440) % 1440;
@@ -3097,12 +3102,21 @@ function flechaI(sube) {
 function cabeceraI(A, horas) {
   var x = datosHoy(), min = minNoche(horas), max = null, base = x ? x.t : [];
   if (base.length || hay(A.temp)) max = Math.max.apply(null, base.concat(hay(A.temp) ? [A.temp] : []));
+  // La máxima del día incluye lo ya medido (boletín), no solo lo que falta.
+  var ofi = oficialVigente();
+  if (ofi && ofi.medido_hoy && hay(ofi.medido_hoy.max)) max = max === null ? ofi.medido_hoy.max : Math.max(max, ofi.medido_hoy.max);
   return el("div", { "class": "f-cab-i" }, [
     el("div", { "class": "temp-grande din" }, hay(A.temp) ? marcaTemp(A.temp, Math.round(A.temp) + "°") : "—"),
     el("div", { "class": "f-cielo-i" }, [icono(A.icono, 44), el("span", { text: A.cielo || "" })]),
     el("div", { "class": "f-mm-i din" }, [
       max !== null ? el("span", {}, [flechaI(true), marcado("calor", max, Math.round(max) + "°")]) : null,
       min ? el("span", {}, [flechaI(false), marcaTemp(min.temp, Math.round(min.temp) + "°"), el("small", { text: " " + min.h + " h" })]) : null])]);
+}
+function oficialVigente() {
+  var e = window.estadoOficial;
+  if (!e || !e.ok || !e.datos) return null;
+  var t = Date.parse(e.datos.recibido_utc || e.datos.generado);
+  return isNaN(t) || Date.now() - t > 30 * 60000 ? null : e.datos;
 }
 var radarLeido = { cerca: null, indice: null, focos: null, rayos: {}, base: {}, en: 0, lugar: "" };
 var NIVEL_ESTADO = { sin_tormenta: null, acercandose: "amarillo", cerca: "naranja", en_zona: "rojo" };
@@ -3359,7 +3373,7 @@ function pintarLeido() {
   $("m-leido").title = h ? "Actualizado a las " + h : "";
   $("b-actualizar").classList.remove("girando");
 }
-var cargaId = 0;
+var cargaId = 0, estadoOficial = null, ESTADO_PUBLICO = "estado_publico.json", LP = { lat: -32.0667, lon: -65.0333 };
 function cargar(lugar) {
   UI.lugar = lugar;
   $("m-leido").textContent = "Consultando…";
@@ -3389,7 +3403,8 @@ function cargar(lugar) {
     if (tok !== cargaId) return;
     parte.p = p; capturadoEn = Date.now();
     try { localStorage.setItem("clima-lugar", JSON.stringify(lugar)); } catch (e) { /* solo es comodidad */ }
-    var rapidas = [suma(estacionCerca(lugar), function (x) { parte.est = x; }), suma(pedir(icon, 12000), function (x) { parte.icon = x; })];
+    var rapidas = [suma(estacionCerca(lugar), function (x) { parte.est = x; }), suma(pedir(icon, 12000), function (x) { parte.icon = x; }),
+      suma(pedir(DATOS_VPS + ESTADO_PUBLICO + "?m=" + Math.floor(Date.now() / 60000), 8000), function (x) { estadoOficial = { datos: x, ok: distanciaKm(lugar.lat, lugar.lon, LP.lat, LP.lon) <= 5 }; })];
     suma(pedir(aire, 8000), function (x) { parte.aire = x; });
     suma(pedirAlertas(), function () { });
     suma(pedirRadar(lugar), function () { parte.radar = true; });
