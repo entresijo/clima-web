@@ -2531,7 +2531,7 @@ function recuadrosF(A, horas, x, op) {
   var pico = tramo.reduce(function (p, b) { return !p || (b.prob || 0) > (p.prob || 0) ? b : p; }, null), mm = tramo.reduce(function (s_, z) { return s_ + z.mm; }, 0);
   var arriba = [], abajo = [];
   function dato(atencion, nivel, ic, valor, pie, pz) {
-    var sc = (pz !== undefined ? peso : (PESOS_IND[ic] || 20)) + (atencion ? 100 : 0) + ({ rojo: 30, naranja: 20, amarillo: 10 }[nivel] || 0);
+    var sc = (pz !== undefined ? pz : (PESOS_IND[ic] || 20)) + (atencion ? 100 : 0) + ({ rojo: 30, naranja: 20, amarillo: 10 }[nivel] || 0);
     (atencion ? arriba : abajo).push({ nivel: nivel, ic: ic, valor: valor, pie: pie, score: sc });
   }
   // Reglas de PROPUESTA_DISENO_POR_SITUACION.md (usuario, 16/11): lo que cruza su umbral sube; lo que no tiene
