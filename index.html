@@ -908,8 +908,11 @@ function extrasDeHoras(V) {
   return { cape: ca.length ? Math.max.apply(null, ca) : null, cero: ce.length ? ce[0] : null, suelo: su.length ? Math.min.apply(null, su) : null };
 }
 function parametros(o) { return Object.keys(o).map(function (k) { return k + "=" + encodeURIComponent(o[k]); }).join("&"); }
-function pedir(url) {
-  return fetch(url).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+// Con tiempo límite: un pedido que no contesta se corta y falla, en vez de dejar colgado lo que espera por él.
+function pedir(url, ms) {
+  var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, ms || 8000) : null;
+  return fetch(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .then(function (v) { if (t) clearTimeout(t); return v; }, function (e) { if (t) clearTimeout(t); throw e; });
 }
 function distanciaKm(lat1, lon1, lat2, lon2) {
   var r = Math.PI / 180, dy = (lat2 - lat1) * 111.2, dx = (lon2 - lon1) * 111.2 * Math.cos(lat1 * r);
@@ -1617,6 +1620,7 @@ function pintar() {
 function pintarLeido() {
   $("m-leido").textContent = capturadoEn ? "Actualizado " + ("0" + new Date(capturadoEn).getHours()).slice(-2) + ":" + ("0" + new Date(capturadoEn).getMinutes()).slice(-2) : "";
 }
+var cargaId = 0;
 function cargar(lugar) {
   UI.lugar = lugar;
   $("m-leido").textContent = "Consultando…";
@@ -1625,10 +1629,24 @@ function cargar(lugar) {
     hourly: "temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,uv_index,visibility,cape,freezing_level_height,soil_temperature_0cm",
     daily: "sunrise,sunset" });
   var aire = AIRE + parametros({ latitude: lugar.lat, longitude: lugar.lon, timezone: "auto", current: "pm2_5,us_aqi" });
-  return Promise.all([pedir(pron), pedir(aire).catch(function () { return null; }), estacionCerca(lugar)]).then(function (r) {
-    UI.loc = lugar.nombre; UI.locVivo = aVivo(r[0], r[1]); UI.estacion = r[2]; capturadoEn = Date.now(); aLectura(UI.locVivo);
-    try { localStorage.setItem("clima-lugar", JSON.stringify(lugar)); } catch (e) { /* solo es comodidad */ }
+  // Lo principal es el pronóstico (12 s y un reintento): se pinta apenas llega. La estación y el aire se esperan hasta 2 s, para no
+  // mostrar un instante la temperatura del modelo; si tardan más, se suman cuando lleguen. Nada de eso frena la página.
+  var tok = ++cargaId, parte = { p: null, aire: null, est: null }, pintado = false, pend = null;
+  function armar() {
+    if (tok !== cargaId || !parte.p) return;
+    pintado = true;
+    UI.loc = lugar.nombre; UI.locVivo = aVivo(parte.p, parte.aire); UI.estacion = parte.est; aLectura(UI.locVivo);
     pintar(); pintarLeido();
+  }
+  function repintar() { if (!pintado) return; clearTimeout(pend); pend = setTimeout(armar, 300); }
+  function suma(promesa, f) { return promesa.then(function (x) { if (tok === cargaId) { f(x); repintar(); } }).catch(function () { /* esa parte no llegó: la página sigue sin ella */ }); }
+  function conReintento(f) { return f().catch(function () { return new Promise(function (r) { setTimeout(r, 1500); }).then(f); }); }
+  return conReintento(function () { return pedir(pron, 12000); }).then(function (p) {
+    if (tok !== cargaId) return;
+    parte.p = p; capturadoEn = Date.now();
+    try { localStorage.setItem("clima-lugar", JSON.stringify(lugar)); } catch (e) { /* solo es comodidad */ }
+    var rapidas = [suma(estacionCerca(lugar), function (x) { parte.est = x; }), suma(pedir(aire, 8000), function (x) { parte.aire = x; })];
+    return Promise.race([Promise.all(rapidas), new Promise(function (r) { setTimeout(r, 2000); })]).then(armar);
   }).catch(function () {
     if (UI.locVivo) { $("m-leido").textContent = "No se pudo actualizar: siguen los datos anteriores"; return; }
     var v = vaciar($("vista"));
