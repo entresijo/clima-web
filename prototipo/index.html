@@ -2146,7 +2146,8 @@ function franjaHoy(op) {
 function varianteActual() {
   if (!UI.variante) {
     var g = null;
-    try { g = localStorage.getItem("clima-variante"); } catch (e) { /* sin guardar */ }
+    // ?v=CLAVE en la dirección elige la variante (para herramientas externas que no tocan el selector).
+    try { g = new URLSearchParams(location.search).get("v") || localStorage.getItem("clima-variante"); } catch (e) { /* sin guardar */ }
     // Prototipo: vuelve el selector con todas las variantes; la I es la de entrada.
     UI.variante = VARIANTES.some(function (x) { return x[0] === g; }) ? g : "I";
   }
@@ -3383,7 +3384,7 @@ var _estaciones = null;
 var renglonesUltimo = function () { return null; };
 var NIVEL_TORMENTA = { amarillo: "Tormenta en aproximación", naranja: "Tormenta a menos de 20 km", rojo: "Tormenta en la zona" };
 var MOVIL = "(max-width: 720px)";
-var VARIANTES = [["A", "A actual"], ["F", "F tira y curva"], ["G", "G tres columnas"], ["H", "H una caja"], ["I", "I dos ventanas"], ["P1", "J pestañas por día"], ["P2", "K lista desplegable"], ["P3", "L hoja inferior"], ["P4", "M propuesta"]];
+var VARIANTES = [["A", "A actual"], ["C", "C curva"], ["D", "D horas"], ["E", "E A pulida"], ["F", "F tira y curva"], ["G", "G tres columnas"], ["H", "H una caja"], ["I", "I dos ventanas"], ["P1", "J pestañas por día"], ["P2", "K lista desplegable"], ["P3", "L hoja inferior"], ["P4", "M propuesta"]];
 var RUMBOS = { norte: 0, nordeste: 45, noreste: 45, este: 90, sudeste: 135, sureste: 135, sur: 180, sudoeste: 225, suroeste: 225, oeste: 270, noroeste: 315 };
 var RUMBO_PALABRA = ["norte", "noreste", "este", "sudeste", "sur", "sudoeste", "oeste", "noroeste"];
 var PESOS_IND = { rayo: 80, fuego: 75, lluvia: 60, sol: 40, viento: 35, hoja: 35, termo: 30, pluviometro: 20, humedad: 15, amanecer: 5, luna: 5 };
