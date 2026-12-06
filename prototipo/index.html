@@ -738,6 +738,38 @@ pre.log { font-size: 12px; line-height: 1.5; max-height: 62vh; overflow: auto; b
 .otro-e { font-size: 12px; }
 @media (max-width: 899px) { .fila-i { grid-template-columns: minmax(0, 1fr); } }
 .otro-t.ancho { grid-column: span 2; }
+
+.rejilla-h { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px 2px; margin-top: 6px; }
+.hg { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 8px; border-radius: 10px; font-size: 13px; min-width: 0; }
+.hg .hi-h { color: var(--tinta2); }
+.hg svg { color: var(--tinta2); }
+.hg b { font-size: 17px; font-weight: 600; }
+.hg small { font-size: 12px; color: var(--tinta2); min-height: 15px; white-space: nowrap; }
+.hg small .hg-p, .hg small .hg-m { display: inline-flex; align-items: center; gap: 2px; }
+.hg.hi-ahora .hi-h { color: var(--tinta); font-weight: 600; }
+.p-dias { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.p-dias .mini-dia { padding: 8px 2px; min-height: 96px; }
+.p-lista { display: flex; flex-direction: column; }
+.p-item { border-bottom: 1px solid var(--trazo); }
+.p-item:last-child { border-bottom: 0; }
+.p-fila { display: grid; grid-template-columns: 62px 26px minmax(0, 1.4fr) minmax(0, 1fr) 20px; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 6px 4px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+.p-fila:hover, .p-fila.abierta { background: var(--hoja2); }
+.p-fila-d { font-weight: 600; }
+.p-fila-t { font-size: 17px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.p-fila-t small { font-size: 13px; font-weight: 400; color: var(--tinta2); }
+.p-fila-m { font-size: 14px; color: var(--tinta2); white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; }
+.p-det { padding: 6px 4px 12px; }
+.hoja-capa { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; }
+.hoja-fondo { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); }
+.hoja-inf { position: relative; max-height: 78vh; overflow-y: auto; background: var(--hoja); border-radius: 18px 18px 0 0; padding: 14px 16px 22px; box-shadow: 0 -8px 30px rgba(0, 0, 0, .4); outline: none; }
+.hoja-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.hoja-cab b { font-size: 20px; }
+.hoja-x { min-height: 44px; }
+@media (max-width: 720px) {
+  .p-dias { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rejilla-h { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .p-fila { grid-template-columns: 56px 24px minmax(0, 1.3fr) minmax(0, 1fr) 18px; gap: 6px; }
+}
 .otro-t.alto .otro-v { color: var(--tinta); }
 .otro-t.alto { box-shadow: inset 0 0 0 2px var(--n-amarillo); }
 .otro-t.alto svg { color: var(--n-amarillo); }
@@ -1432,7 +1464,7 @@ function vistaLugar(v) {
     return;
   }
   tableroDias(v, bloqueAhoraLocalidad, sv);
-  if (varianteActual() !== "I") v.appendChild(tiraDatos());
+  if (varianteActual() !== "I" && !/^P\d$/.test(varianteActual())) v.appendChild(tiraDatos());
 }
 function pieFuentes() {
   var a = el("a", { href: "https://open-meteo.com/", rel: "noopener", target: "_blank", text: "Open-Meteo.com" });
@@ -2145,7 +2177,7 @@ function tableroDias(v, ahora, viene) {
   // col3 (tres columnas): las franjas están siempre a la vista. A y F, como antes: con el botón de abrirlas.
   var col3 = varianteActual() === "G";
   if (A) { var s = ahora(); s.classList.add("bloque-junto"); s.appendChild(franjaHoy({ sinBoton: movil })); ahoraHoy = [s]; }
-  else ahoraHoy = (varianteActual() === "H" || varianteActual() === "I") ? [] : [bloqueVariante(varianteActual(), movil, col3)];
+  else ahoraHoy = (varianteActual() === "H" || varianteActual() === "I" || /^P\d$/.test(varianteActual())) ? [] : [bloqueVariante(varianteActual(), movil, col3)];
   // El radar del VPS, cuando la cáscara lo trae (la pública lo pide; el panel LAN tiene su bloque propio).
   var radar = UI.cerca ? radarEsquema(UI.cerca.datos, UI.cerca.op) : null;
   var nivR = UI.cerca && UI.cerca.datos.tormenta && UI.cerca.datos.tormenta.nivel;
@@ -2155,6 +2187,7 @@ function tableroDias(v, ahora, viene) {
   // H: una sola caja de ayer a mañana; abajo, radar y próximos días. Sin pestañas, en el celular también.
   if (varianteActual() === "H") { tableroH(v, viene, radar, nivR === "rojo" || nivR === "naranja"); return; }
   if (varianteActual() === "I") { tableroI(v, viene, radar, nivR === "rojo" || nivR === "naranja"); return; }
+  if (/^P\d$/.test(varianteActual())) { tableroP(v, viene, radar, nivR === "rojo" || nivR === "naranja", parseInt(varianteActual().slice(1), 10)); return; }
   if (movil) {
     v.appendChild(pestanas([
       ["ayer", "Ayer", [bloqueAyer(), panelFranjas({ desde: -1, hasta: 0, fijo: true, titulo: "AYER, POR FRANJAS", transpuesta: col3 })]],
@@ -3178,7 +3211,7 @@ var _estaciones = null;
 var renglonesUltimo = function () { return null; };
 var NIVEL_TORMENTA = { amarillo: "Tormenta en aproximación", naranja: "Tormenta a menos de 20 km", rojo: "Tormenta en la zona" };
 var MOVIL = "(max-width: 720px)";
-var VARIANTES = [["A", "A actual"], ["F", "B tira y curva"], ["G", "C tres columnas"], ["H", "D una caja"], ["I", "E dos ventanas"]];
+var VARIANTES = [["A", "A actual"], ["F", "B tira y curva"], ["G", "C tres columnas"], ["H", "D una caja"], ["I", "E dos ventanas"], ["P1", "F pestañas por día"], ["P2", "G lista desplegable"], ["P3", "H hoja inferior"]];
 var RUMBOS = { norte: 0, nordeste: 45, noreste: 45, este: 90, sudeste: 135, sureste: 135, sur: 180, sudoeste: 225, suroeste: 225, oeste: 270, noroeste: 315 };
 var RUMBO_PALABRA = ["norte", "noreste", "este", "sudeste", "sur", "sudoeste", "oeste", "noroeste"];
 var PESOS_IND = { rayo: 80, fuego: 75, lluvia: 60, sol: 40, viento: 35, hoja: 35, termo: 30, pluviometro: 20, humedad: 15, amanecer: 5, luna: 5 };
