@@ -790,6 +790,13 @@ pre.log { font-size: 12px; line-height: 1.5; max-height: 62vh; overflow: auto; b
 @media (max-width: 720px) {
   .segmentos button, .boton, .md-btn, .hoja-x { min-height: 44px; }
 }
+@media (max-width: 720px) {
+  .f-cab-i { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 16px; }
+  .f-cab-i .temp-grande { grid-row: 1 / 3; font-size: 84px; }
+  .f-cielo-i { font-size: 19px; gap: 8px; max-width: none; }
+  .f-cielo-i svg { width: 34px; height: 34px; }
+  .f-mm-i { flex-direction: row; gap: 16px; font-size: 22px; }
+}
 .otro-t.alto .otro-v { color: var(--tinta); }
 .otro-t.alto { box-shadow: inset 0 0 0 2px var(--n-amarillo); }
 .otro-t.alto svg { color: var(--n-amarillo); }
