@@ -3151,6 +3151,100 @@ function oficialVigente() {
   var t = Date.parse(e.datos.recibido_utc || e.datos.generado);
   return isNaN(t) || Date.now() - t > 30 * 60000 ? null : e.datos;
 }
+function diaHoyI(V, A, horas) {
+  var x = datosHoy(), hoyK = String(V.capturado).slice(0, 10), ahoraK = String(V.capturado).slice(0, 13).replace("T", " "), h = V.horas || {};
+  var tope = (x ? x.t : []).concat(hay(A.temp) ? [A.temp] : []), ofi = oficialVigente(), min = minNoche(horas), mm = 0, ra = null;
+  if (ofi && ofi.medido_hoy && hay(ofi.medido_hoy.max)) tope.push(ofi.medido_hoy.max);
+  var lluv = porHora(h.lluvia), raf = porHora(h.rafaga);
+  Object.keys(lluv).forEach(function (k) { if (k.slice(0, 10) === hoyK && k >= ahoraK) mm += lluv[k] || 0; });
+  Object.keys(raf).forEach(function (k) { if (k.slice(0, 10) === hoyK && k >= ahoraK && (ra === null || raf[k] > ra)) ra = raf[k]; });
+  return { fecha: hoyK, max: tope.length ? Math.max.apply(null, tope) : null, min: min ? min.temp : null, mm: mm, rafaga: ra };
+}
+function celdaHoraG(fecha, hh, ahoraK, mapas) {
+  var k = fecha + " " + ("0" + hh).slice(-2), t = k === ahoraK && hay(mapas.medida) ? mapas.medida : mapas.temp[k], nu = mapas.nube[k], pr = mapas.prob[k], mm = mapas.lluvia[k];
+  var noche = hh < 7 || hh >= 20, lluvia = hay(pr) && pr >= 50 && hay(mm) && mm >= 0.3, cl = hay(nu) ? claseCielo(nu) : "parcial";
+  var ic = lluvia ? "lluvia" : (cl === "despejado" || cl === "algo") ? (noche ? "luna" : "sol") : "nube", esAhora = k === ahoraK;
+  // Cada valor lleva su icono: la nube con lluvia es la probabilidad; el pluviómetro, los mm. Así no hace falta rotular filas.
+  var fp = hay(pr) && pr >= 10 ? el("span", { "class": "hg-p" }, [icono("lluvia", 12), " ", marcado("prob", pr, pr + " %")]) : "";
+  var fm = hay(mm) && mm >= 0.1 ? el("span", { "class": "hg-m" }, [icono("pluviometro", 12), " ", marcado("lluvia", mm, fmt(Math.round(mm * 10) / 10) + " mm")]) : "";
+  return el("div", { "class": "hg" + (esAhora ? " hi-ahora" : ""), title: k.slice(8, 10) + "/" + k.slice(5, 7) + ", " + hh + " h" }, [
+    el("span", { "class": "hi-h", text: esAhora ? "Ahora" : hh + " h" }), icono(ic, 22), el("b", { "class": "din" }, hay(t) ? marcaTemp(t, Math.round(t) + "°") : "—"), el("small", {}, fp), el("small", {}, fm)]);
+}
+function rejillaHorasI(V, fecha, ahoraK, hoyK, medida) {
+  var h = V.horas || {}, mapas = { temp: porHora(h.temp), nube: porHora(h.nube), prob: porHora(h.prob), lluvia: porHora(h.lluvia), medida: medida }, celdas = [];
+  for (var hh = 0; hh < 24; hh++) {
+    if (fecha === hoyK && fecha + " " + ("0" + hh).slice(-2) < ahoraK) continue;
+    celdas.push(celdaHoraG(fecha, hh, ahoraK, mapas));
+  }
+  return el("div", { "class": "rejilla-h", role: "group", "aria-label": "Horas del día" }, celdas);
+}
+function detalleDiaI(V, A, fecha, hoyK, hAhora, modo) {
+  var ahoraK = String(V.capturado).slice(0, 13).replace("T", " "), iSel = Math.round((new Date(fecha + "T12:00:00") - new Date(hoyK + "T12:00:00")) / 86400000);
+  if (modo === "hora") return rejillaHorasI(V, fecha, ahoraK, hoyK, A.temp);
+  var fr = datosFranjas(iSel, iSel + 1);
+  // Las franjas de hoy que ya pasaron no se muestran: serían del modelo.
+  if (iSel === 0) fr[0].celdas.forEach(function (c, j) { if (FRANJAS[j][2] <= hAhora) { c.temps = []; c.nubes = []; c.prob = null; c.mm = 0; } });
+  return tablaFranjasT(fr, hAhora);
+}
+function selectorModoI(modo) {
+  return el("div", { "class": "segmentos", role: "group", "aria-label": "Ver el detalle por" }, [["hora", "Por hora"], ["franjas", "Por franjas"]].map(function (m) {
+    return el("button", { "aria-pressed": String(modo === m[0]), onclick: function () { UI.modoTiempo = m[0]; pintarVista(); } }, m[1]);
+  }));
+}
+function chevronI(abierto) {
+  var a = svg("svg", { viewBox: "0 0 24 24", width: 18, height: 18, fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", style: abierto ? "transform:rotate(180deg)" : "" });
+  a.appendChild(svg("path", { d: "M6 9l6 6 6-6" }));
+  return a;
+}
+function miniDiaP(d, rotulo, primero, elegido, alTocar) {
+  return el("button", { "class": "md-btn", "aria-pressed": String(elegido), "aria-label": "Ver " + rotulo + " por hora o por franjas", onclick: alTocar }, [miniDia(d, rotulo, primero)]);
+}
+function hojaDiaI(V, A, d, rotulo, hoyK, hAhora, modo) {
+  function cerrarHoja() { UI.hojaDia = null; pintarVista(); }
+  var hoja = el("div", { "class": "hoja-inf", role: "dialog", "aria-modal": "true", "aria-label": "Detalle de " + rotulo, tabindex: "-1" }, [
+    el("div", { "class": "hoja-cab" }, [el("b", { "class": "din", text: rotulo }), selectorModoI(modo), el("button", { "class": "boton hoja-x", "aria-label": "Cerrar", onclick: cerrarHoja }, "Cerrar")]),
+    detalleDiaI(V, A, d.fecha, hoyK, hAhora, modo)]);
+  hoja.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrarHoja(); });
+  setTimeout(function () { hoja.focus(); }, 0);
+  return el("div", { "class": "hoja-capa" }, [el("div", { "class": "hoja-fondo", onclick: cerrarHoja }), hoja]);
+}
+function tableroP(v, viene, radar, primero, n) {
+  var V = vivoV(), A = datosAhora(), horas = horasQueVienen(), x = datosHoy(), modo = UI.modoTiempo === "franjas" ? "franjas" : "hora";
+  var hoyK = String(V.capturado).slice(0, 10), hAhora = new Date(V.capturado).getHours();
+  var futuros = diasDeHoras(V).filter(function (d) { return d.fecha > hoyK; }).slice(0, 5), dias = [diaHoyI(V, A, horas)].concat(futuros);
+  function rot(d, k) { return k === 0 ? "Hoy" : etiquetaDia({ fecha: d.fecha, desfase: 1 }); }
+  // P2 arranca con Hoy abierto y deja cerrar; P1 y P3 siempre tienen un día elegido.
+  var sel = dias.filter(function (d) { return d.fecha === UI.diaSel; })[0] || (n === 2 && UI.diaSel === "" ? null : dias[0]);
+  var ay = UI.loc ? null : datosAyer();
+  if (ay && ay.modelo) ay = null;
+  var zAyer = ay ? el("div", { "class": "zona-h zona-ayer" }, [el("p", { "class": "bloque-eti", text: "AYER" }),
+    ay.max !== null ? el("div", { "class": "za-temp din" }, [marcado("calor", ay.max, Math.round(ay.max) + "°"), el("small", {}, [" / ", marcado("frio", ay.min, Math.round(ay.min) + "°")])]) : null,
+    ay.mm !== null && ay.mm >= 0.1 ? el("div", { "class": "za-linea" }, [icono("pluviometro", 16), marcado("lluvia", ay.mm, mm1(ay.mm))]) : null]) : null;
+  var zAhora = el("div", { "class": "zona-h zona-ahora" }, [el("p", { "class": "bloque-eti" }, ["AHORA", el("span", { text: (A.med.medido ? " · medido " + dosHoras(A.med.hora) : " · modelo") + (oficialVigente() ? " · boletín " + dosHoras(oficialVigente().generado) : "") })]), cabeceraI(A, horas), filaAhoraI(A, horas, x)]);
+  var zProx, detalle = null, hoja = null;
+  if (n === 2) {
+    // Lista vertical: cada día es una fila que se abre y muestra sus horas debajo.
+    zProx = el("div", { "class": "zona-h zona-prox" }, [el("p", { "class": "bloque-eti", text: "PRONÓSTICO" }), el("div", { "class": "p-lista" }, dias.map(function (d, k) {
+      var abierto = !!sel && sel.fecha === d.fecha;
+      var fila = el("button", { "class": "p-fila" + (abierto ? " abierta" : ""), "aria-expanded": String(abierto), onclick: function () { UI.diaSel = abierto ? "" : d.fecha; pintarVista(); } }, [
+        el("span", { "class": "p-fila-d", text: rot(d, k) }), icono(iconoDiaH(d.fecha, d.mm), 22),
+        el("span", { "class": "p-fila-t din" }, d.max === null ? "—" : [marcado("calor", d.max, Math.round(d.max) + "°"), el("small", {}, [" / ", d.min === null ? "—" : marcado("frio", d.min, Math.round(d.min) + "°")])]),
+        el("span", { "class": "p-fila-m" }, d.mm >= 0.1 ? [icono("pluviometro", 14), " ", marcado("lluvia", d.mm, mm1(d.mm))] : ""), chevronI(abierto)]);
+      return el("div", { "class": "p-item" }, [fila, abierto ? el("div", { "class": "p-det" }, [el("div", { "class": "th-cab" }, [el("p", { "class": "bloque-eti", text: modo === "hora" ? "POR HORA" : "POR FRANJAS" }), selectorModoI(modo)]), detalleDiaI(V, A, d.fecha, hoyK, hAhora, modo)]) : null]);
+    }))]);
+  } else {
+    zProx = el("div", { "class": "zona-h zona-prox" }, [el("p", { "class": "bloque-eti", text: "PRONÓSTICO" }), el("div", { "class": "p-dias" }, dias.map(function (d, k) {
+      return miniDiaP(d, rot(d, k), k === 0, !!sel && d.fecha === sel.fecha, function () { UI.diaSel = d.fecha; if (n === 3) UI.hojaDia = d.fecha; pintarVista(); });
+    }))]);
+    if (n === 1 && sel) detalle = el("div", { "class": "detalle-h" }, [el("div", { "class": "th-cab" }, [el("p", { "class": "bloque-eti", text: rot(sel, dias.indexOf(sel)).toUpperCase() + (modo === "hora" ? " · POR HORA" : " · POR FRANJAS") }), selectorModoI(modo)]), detalleDiaI(V, A, sel.fecha, hoyK, hAhora, modo)]);
+    if (n === 3 && UI.hojaDia) { var dh = dias.filter(function (d) { return d.fecha === UI.hojaDia; })[0]; if (dh) hoja = hojaDiaI(V, A, dh, rot(dh, dias.indexOf(dh)), hoyK, hAhora, modo); }
+  }
+  var caja = el("section", { "class": "hoja bloque caja-tiempo v-F", "aria-label": "Ahora y los días siguientes" }, [el("div", { "class": "zonas-i" + (ay ? "" : " sin-ayer") }, [zAyer, zAhora, zProx]), detalle]);
+  if (radar && primero) { radar.classList.add("primero"); v.appendChild(radar); }
+  v.appendChild(caja);
+  v.appendChild(el("div", { "class": "fila-i" + (radar && !primero ? "" : " solo") }, [radar && !primero ? radar : null, otrosDatosI(A)]));
+  if (hoja) v.appendChild(hoja);
+}
 var radarLeido = { cerca: null, indice: null, focos: null, rayos: {}, base: {}, en: 0, lugar: "" };
 var NIVEL_ESTADO = { sin_tormenta: null, acercandose: "amarillo", cerca: "naranja", en_zona: "rojo" };
 var RADIO_RADAR = 60;
