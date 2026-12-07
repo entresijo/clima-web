@@ -3426,7 +3426,7 @@ function curvaN(V, A, fecha, hoyK) {
     var noche = q.hh < 7 || q.hh >= 20, lluvia = hay(q.p) && q.p >= 50 && hay(q.m) && q.m >= 0.3, cl = hay(q.n) ? claseCielo(q.n) : "parcial";
     var ic = lluvia ? "lluvia" : (cl === "despejado" || cl === "algo") ? (noche ? "luna" : "sol") : "nube";
     arriba.appendChild(el("span", { "class": "n-ico", style: pos(q.i, "0") }, [icono(ic, 22)]));
-    abajo.appendChild(el("span", { "class": "n-hora", style: pos(q.i, "0") + (q.i === 0 && hoy ? ";font-weight:600;color:var(--tinta)" : ""), text: q.i === 0 && hoy ? "ahora" : q.hh + " h" }));
+    abajo.appendChild(el("span", { "class": "n-hora", style: pos(q.i, "0") + (q.i === 0 ? ";transform:none;left:0" : "") + (q.i === 0 && hoy ? ";font-weight:600;color:var(--tinta)" : ""), text: q.i === 0 && hoy ? "ahora" : q.hh + " h" }));
   });
   var qmax = pts.reduce(function (a, b) { return b.t > a.t ? b : a; }), qmin = pts.reduce(function (a, b) { return b.t < a.t ? b : a; });
   var qp = pts.reduce(function (a, b) { return hay(b.p) && (!a || b.p > a.p) ? b : a; }, null);
