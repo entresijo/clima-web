@@ -3475,8 +3475,10 @@ function tableroN(v, viene, radar) {
   v.appendChild(el("section", { "class": "n-hero", "aria-label": "Ahora y las próximas horas" }, [ahoraN(A), el("div", { "class": "n-curva-caja" }, [el("p", { "class": "n-eti", text: eti }), curvaN(V, A, sel.fecha, hoyK)])]));
   v.appendChild(semanaN(dias, sel));
   var lado = radar && !tor ? radar : null;
-  v.appendChild(el("div", { "class": "n-fila" + (lado ? "" : " solo") }, [el("div", { "class": "n-col" }, [senalesN(A, V), loUltimoI()]), lado]));
-  v.appendChild(el("details", { "class": "n-mas" }, [el("summary", { text: "Más datos" }), otrosDatosP4(A)]));
+  // Más datos va en la columna de las señales: llena el lugar que deja el radar (abierto en pantalla ancha, plegado en el celular).
+  var mas = el("details", { "class": "n-mas" }, [el("summary", { text: "Más datos" }), otrosDatosP4(A)]);
+  if (!esMovil()) mas.open = true;
+  v.appendChild(el("div", { "class": "n-fila" + (lado ? "" : " solo") }, [el("div", { "class": "n-col" }, [senalesN(A, V), loUltimoI(), mas]), lado]));
 }
 var radarLeido = { cerca: null, indice: null, focos: null, rayos: {}, base: {}, en: 0, lugar: "" };
 var NIVEL_ESTADO = { sin_tormenta: null, acercandose: "amarillo", cerca: "naranja", en_zona: "rojo" };
