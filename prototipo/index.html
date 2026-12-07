@@ -874,29 +874,30 @@ pre.log { font-size: 12px; line-height: 1.5; max-height: 62vh; overflow: auto; b
 
 .vo .bloque-eti { font-size: 15px; letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--tinta); }
 .vo .bloque-eti span { font-weight: 400; color: var(--tinta2); font-size: 13px; }
-.o-grid { display: grid; grid-template-columns: minmax(230px, 280px) minmax(0, 1fr) minmax(300px, 360px); grid-template-areas: "ahora curva curva" "semana semana lateral" "datos datos lateral"; gap: 16px 28px; align-items: start; margin-bottom: 14px; }
-.o-grid.tormenta { grid-template-areas: "ahora curva lateral" "semana semana lateral" "datos datos lateral"; }
-.o-ahora { grid-area: ahora; align-self: center; }
-.o-curva-caja { grid-area: curva; min-width: 0; }
-.o-semana { grid-area: semana; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.o-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); grid-template-areas: "hero hero" "izq lateral"; gap: 18px 28px; align-items: start; margin-bottom: 14px; }
+.o-grid.tormenta { grid-template-areas: "hero lateral" "izq lateral"; }
+.o-hero { grid-area: hero; display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 12px 28px; align-items: center; min-width: 0; }
+.o-izq { grid-area: izq; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.o-curva-caja { min-width: 0; }
+.o-semana { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .o-lateral { grid-area: lateral; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .o-lateral > .radar-esq { order: 0; margin: 0; grid-column: auto; }
-.o-datos { grid-area: datos; min-width: 0; }
+.o-datos { min-width: 0; }
 .o-datos .otros-i { margin: 0; }
 .o-datos .otros-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 .o-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .o-cab .n-eti { margin: 0; font-weight: 600; color: var(--tinta); font-size: 15px; }
 .o-flechas { display: flex; gap: 6px; }
 .o-flechas .boton { min-width: 44px; min-height: 40px; font-size: 20px; line-height: 1; padding: 0 10px; }
-.o-curva { position: relative; height: 230px; overflow: hidden; margin-top: 4px; }
+.o-curva { position: relative; height: 240px; overflow: hidden; margin-top: 4px; }
 .o-tira { position: absolute; top: 0; bottom: 0; left: 0; transition: transform .45s ease; }
 @media (prefers-reduced-motion: reduce) { .o-tira { transition: none; } }
-.o-svg { position: absolute; left: 0; right: 0; top: 30px; bottom: 24px; width: 100%; height: calc(100% - 54px); overflow: visible; }
+.o-svg { position: absolute; left: 0; right: 0; top: 38px; bottom: 24px; width: 100%; height: calc(100% - 62px); overflow: visible; }
 .o-capa { position: absolute; inset: 0; }
 .o-corte { stroke: var(--trazo); stroke-width: 1; stroke-dasharray: 3 3; }
 .o-barra { fill: var(--acento); }
 .o-ico, .o-hora, .o-tmax, .o-tmin, .o-mmdia { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.o-ico { top: 6px; color: var(--tinta2); }
+.o-ico { top: 15px; color: var(--tinta2); }
 .o-hora { bottom: 2px; font-size: 12px; color: var(--tinta2); }
 .o-hora.o-ahora { transform: none; font-weight: 600; color: var(--tinta); }
 .o-dia-et { position: absolute; top: 0; transform: translateX(6px); font-size: 12px; font-weight: 600; color: var(--tinta2); }
@@ -915,11 +916,11 @@ pre.log { font-size: 12px; line-height: 1.5; max-height: 62vh; overflow: auto; b
 .o-dia-mm { font-size: 12px; color: var(--tinta2); min-height: 15px; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; }
 .vo .n-senal { font-size: 16px; padding: 8px 12px; gap: 10px; }
 .vo .n-senal svg { width: 22px; height: 22px; }
-@media (max-width: 1100px) {
-  .o-grid, .o-grid.tormenta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "ahora ahora" "curva curva" "semana semana" "lateral datos"; }
+@media (max-width: 900px) {
+  .o-grid, .o-grid.tormenta { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "izq" "lateral"; }
 }
 @media (max-width: 720px) {
-  .o-grid, .o-grid.tormenta { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ahora" "curva" "semana" "lateral" "datos"; gap: 12px; }
+  .o-hero { grid-template-columns: minmax(0, 1fr); }
   .o-curva { height: 210px; }
   .o-semana { gap: 0; }
   .o-dia-d { font-size: 12px; }
@@ -3607,12 +3608,12 @@ function tiraO(V, A, dias, lo, hi) {
     var del = conT.filter(function (q) { return q.f === d.fecha; });
     if (!del.length) return;
     var qx = del.reduce(function (a, b) { return b.t > a.t ? b : a; }), qn = del.reduce(function (a, b) { return b.t < a.t ? b : a; });
-    capa.appendChild(el("span", { "class": "o-tmax din", style: "left:" + pct(qx.i) + ";top:calc(30px + (100% - 54px) * " + (Y(qx.t) / 100).toFixed(4) + ")" }, Math.round(qx.t) + "°"));
-    if (qn !== qx) capa.appendChild(el("span", { "class": "o-tmin din", style: "left:" + pct(qn.i) + ";top:calc(30px + (100% - 54px) * " + (Y(qn.t) / 100).toFixed(4) + ")" }, Math.round(qn.t) + "°"));
+    capa.appendChild(el("span", { "class": "o-tmax din", style: "left:" + pct(qx.i) + ";top:calc(38px + (100% - 62px) * " + (Y(qx.t) / 100).toFixed(4) + ")" }, Math.round(qx.t) + "°"));
+    if (qn !== qx) capa.appendChild(el("span", { "class": "o-tmin din", style: "left:" + pct(qn.i) + ";top:calc(38px + (100% - 62px) * " + (Y(qn.t) / 100).toFixed(4) + ")" }, Math.round(qn.t) + "°"));
     var mmd = pts.filter(function (q) { return q.f === d.fecha && hay(q.m); }).reduce(function (a, q) { return a + q.m; }, 0);
     if (mmd >= 0.5) {
       var medio = del[Math.floor(del.length / 2)].i;
-      capa.appendChild(el("span", { "class": "o-mmdia", style: "left:" + pct(medio) + ";bottom:calc(26px + (100% - 54px) * 0.31)" }, [icono("pluviometro", 13), " " + mm1(mmd)]));
+      capa.appendChild(el("span", { "class": "o-mmdia", style: "left:" + pct(medio) + ";bottom:calc(26px + (100% - 62px) * 0.31)" }, [icono("pluviometro", 13), " " + mm1(mmd)]));
     }
   });
   var tira = el("div", { "class": "o-tira", style: "width:" + (n / VENT * 100).toFixed(3) + "%" }, [g, capa]);
@@ -3652,7 +3653,7 @@ function tableroO(v, viene, radar) {
   var lateral = el("div", { "class": "o-lateral" }, [tor && radar ? radar : null, senalesN(A, V), loUltimoI(), !tor && radar ? radar : null]);
   var curva = el("div", { "class": "o-curva-caja" }, [el("div", { "class": "o-cab" }, [eti, flechas]), tira.el, el("p", { "class": "o-ley", text: "Barras: lluvia por hora (mm); más oscuras, más probables" })]);
   if (franja) v.appendChild(franja);
-  v.appendChild(el("div", { "class": "o-grid" + (tor ? " tormenta" : "") }, [el("div", { "class": "o-ahora" }, [ahoraN(A)]), curva, semana, lateral, el("div", { "class": "o-datos" }, [otrosDatosP4(A)])]));
+  v.appendChild(el("div", { "class": "o-grid" + (tor ? " tormenta" : "") }, [el("div", { "class": "o-hero" }, [el("div", { "class": "o-ahora" }, [ahoraN(A)]), curva]), el("div", { "class": "o-izq" }, [semana, el("div", { "class": "o-datos" }, [otrosDatosP4(A)])]), lateral]));
   mover(sel.fecha);
 }
 var radarLeido = { cerca: null, indice: null, focos: null, rayos: {}, base: {}, en: 0, lugar: "" };
