@@ -2497,10 +2497,17 @@ function datosAhora() {
   // 20 min, el cielo no puede decir "Despejado". El 22/11 decía "Despejado" con 453 rayos a 60 km (pregunta del usuario, 23/11).
   var ofi = oficialVigente(), dc = UI.cerca && UI.cerca.datos, niv = ofi ? (ofi.tormenta && ofi.tormenta.nivel) : (dc && dc.tormenta && dc.tormenta.nivel), rayoCerca = !ofi && dc && dc.rayos && (dc.rayos.lista || []).some(function (r) { var m = minDesde(r.hora); return r.km <= 30 && m !== null && m <= 20; });
   var tor = niv === "rojo" ? "Tormenta en la zona" : niv === "naranja" || rayoCerca ? "Tormenta cerca" : "";  // amarillo: queda el cielo del modelo; la tormenta en aproximación va en los indicadores de AHORA
-  // Sin lluvia: de día manda la radiación medida; de noche, la nubosidad del modelo ponderada por capas.
-  var cr = cieloPorRadiacion(UI.estacion, clase);
+  // Cielo de ahora: el que decidió el boletín (estado_publico.json) si está al día; si no, el mismo criterio con los umbrales
+  // vigentes (`criterios`, ajustables desde el panel) o, sin ellos, los de clima.py: cortes 20/50/70/95 y la radiación medida
+  // que corrige de día.
+  var ofiC = oficialVigente(), crit = ofiC && ofiC.criterios, cr = null;
   if (!mide && !modeloLlueve && !/niebla/i.test(a.condicion || "")) {
-    if (cr) clase = cr.clase;
+    if (ofiC && ofiC.cielo && CIELO[ofiC.cielo.clase]) clase = ofiC.cielo.clase;
+    else {
+      if (hay(a.cloud)) clase = claseAhora(a.cloud, crit && crit.cielo_cortes_pct);
+      cr = cieloPorRadiacion(UI.estacion, clase, crit);
+      if (cr) clase = cr.clase;
+    }
     if (CIELO[clase]) cieloTxt = CIELO[clase];
   }
   if (tor) { cieloTxt = tor; clase = "tormenta"; }
@@ -4154,7 +4161,7 @@ function tableroQ(v, viene, radar) {
   v.appendChild(grid);
   mover(sel.fecha);
 }
-function cieloPorRadiacion(est, base) {
+function cieloPorRadiacion(est, base, crit) {
   var a = est && est.a;
   if (!a || typeof a.RadiacionSolar_wm2 !== "number" || !a.UltimaActualizacion || typeof a.Latitud !== "number") return null;
   if (Date.now() - a.UltimaActualizacion > 40 * 60000) return null;
@@ -4169,8 +4176,14 @@ function cieloPorRadiacion(est, base) {
   var k = a.RadiacionSolar_wm2 / (1098 * cz * Math.exp(-0.057 / cz)), orden = ["despejado", "algo", "parcial", "mayormente", "cubierto"], i = orden.indexOf(base);
   if (i < 0) i = 2;
   // Umbrales de cielo_con_radiacion (clima.py): la radiación corrige la clase del modelo.
-  var clase = k >= 0.75 ? (i <= 1 ? orden[i] : "algo") : k < 0.60 ? (i >= 3 ? orden[i] : "mayormente") : k >= 0.70 ? "parcial" : (i >= 2 ? orden[i] : "parcial");
+  var cr_ = crit || {}, pa = hay(cr_.rad_sol_parejo) ? cr_.rad_sol_parejo : 0.75, pm = hay(cr_.rad_sol_medio) ? cr_.rad_sol_medio : 0.70, pt = hay(cr_.rad_sol_tapado) ? cr_.rad_sol_tapado : 0.60;
+  var clase = k >= pa ? (i <= 1 ? orden[i] : "algo") : k < pt ? (i >= 3 ? orden[i] : "mayormente") : k >= pm ? "parcial" : (i >= 2 ? orden[i] : "parcial");
   return { k: k, clase: clase };
+}
+function claseAhora(n, cortes) {
+  var c = cortes && cortes.length >= 4 ? cortes : [20, 50, 70, 95], nom = ["despejado", "algo", "parcial", "mayormente"];
+  for (var i = 0; i < 4; i++) if (n < c[i]) return nom[i];
+  return "cubierto";
 }
 var radarLeido = { cerca: null, indice: null, focos: null, rayos: {}, base: {}, en: 0, lugar: "" };
 var ALERTA_FIRMA = null;
