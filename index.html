@@ -740,12 +740,14 @@ function bloqueAhoraLocalidad() {
   if (hay(viento)) ind.push(indicador("viento", fmt(Math.round(viento)) + " km/h", a.wind_dir ? "Del " + a.wind_dir : "Viento", a.gust_kph >= 30 ? ["Ráfaga ", marcado("rafaga", a.gust_kph, String(Math.round(a.gust_kph)))] : "", a.wind_degree));
   if (hay(a.pressure_mb)) ind.push(indicador("presion", fmt(a.pressure_mb) + " hPa", "Presión s.n.m."));
   if (hay(mm)) ind.push(indicador("lluvia", fmt(mm) + " mm", "Llovió hoy"));
-  var clase = hay(a.cloud) ? claseCielo(a.cloud) : "", lluvia = /lluv|llov|chapar|torment/i.test(a.condicion || "");
+  var clase = hay(a.cloud) ? claseCielo(a.cloud) : "", lluvia = /lluv|llov|chapar|torment/i.test(a.condicion || ""), cieloTxt = a.condicion;
+  // Sin lluvia ni niebla: de día manda la radiación medida en la estación; de noche, la nubosidad ponderada por capas.
+  if (!lluvia && !/niebla/i.test(a.condicion || "")) { var cr = cieloPorRadiacion(UI.estacion); if (cr) clase = cr.clase; if (CIELO[clase]) cieloTxt = CIELO[clase]; }
   return el("section", { "class": "hoja bloque bloque-ahora", "aria-label": "Ahora" }, [
     el("p", { "class": "bloque-eti" }, ["AHORA ", el("span", { text: "· " + cuando })]),
     el("div", { "class": "ahora" }, [
       el("div", {}, [el("div", { "class": "temp-grande din" }, hay(temp) ? marcaTemp(temp, Math.round(temp) + "°") : "—"),
-        a.condicion ? el("div", { "class": "cielo-txt" }, [icono(iconoCielo(clase, lluvia ? "lluvia" : ""), 20), " " + a.condicion]) : null]),
+        cieloTxt ? el("div", { "class": "cielo-txt" }, [icono(iconoCielo(clase, lluvia ? "lluvia" : ""), 20), " " + cieloTxt]) : null]),
       chispa(Date.now() - 24 * 3600000, Date.now() + 1, ["hace 24 h", "12 h", "ahora"]) || el("div")]),
     el("div", { "class": "indicadores" }, ind)]);
 }
@@ -1566,12 +1568,32 @@ function serie(h, col) {
   return out;
 }
 // Lo que devuelve Open-Meteo, con la misma forma que usa el panel para una localidad.
+// Nubosidad que se ve desde el suelo: la nube alta (cirros) es fina y deja pasar el sol; pesa poco.
+function nubeEfectiva(total, baja, media, alta) {
+  if (![baja, media, alta].every(hay)) return total;
+  return Math.min(hay(total) ? total : 100, Math.round(baja + 0.8 * media + 0.3 * alta));
+}
+// Cielo observado de día: radiación solar medida en la estación contra la de cielo despejado (índice de claridad).
+function cieloPorRadiacion(est) {
+  var a = est && est.a;
+  if (!a || typeof a.RadiacionSolar_wm2 !== "number" || !a.UltimaActualizacion || typeof a.Latitud !== "number") return null;
+  if (Date.now() - a.UltimaActualizacion > 40 * 60000) return null;
+  var t = new Date(a.UltimaActualizacion), rad = Math.PI / 180, lat = a.Latitud * rad;
+  var dia = Math.floor((t.getTime() - Date.UTC(t.getUTCFullYear(), 0, 0)) / 86400000);
+  var B = 2 * Math.PI * (dia - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  var decl = 23.44 * Math.sin(2 * Math.PI * (284 + dia) / 365) * rad;
+  var H = ((t.getUTCHours() * 60 + t.getUTCMinutes() + 4 * a.Longitud + eot) / 4 - 180) * rad;
+  var cz = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(H);
+  if (cz < 0.26) return null;
+  var k = a.RadiacionSolar_wm2 / (1098 * cz * Math.exp(-0.057 / cz));
+  return { k: k, clase: k >= 0.8 ? "despejado" : k >= 0.6 ? "algo" : k >= 0.4 ? "parcial" : k >= 0.2 ? "mayormente" : "cubierto" };
+}
 function aVivo(p, q) {
   var c = p.current || {}, h = p.hourly || {}, di = p.daily || {}, ahora = c.time, hora = String(ahora).slice(0, 13) + ":00", i = (h.time || []).indexOf(hora);
   function enHora(col) { return i >= 0 && h[col] ? h[col][i] : null; }
   var vis = enHora("visibility"), aire = (q && q.current) || {}, luna = faseLunar(new Date());
   var v = { capturado: ahora, horas: {}, wa_horas: [], hora_pico: null, prob_pico: null, aire: {}, astro: {},
-    actual: { temp_c: c.temperature_2m, feelslike_c: c.apparent_temperature, dewpoint_c: enHora("dew_point_2m"), humidity: c.relative_humidity_2m, cloud: c.cloud_cover,
+    actual: { temp_c: c.temperature_2m, feelslike_c: c.apparent_temperature, dewpoint_c: enHora("dew_point_2m"), humidity: c.relative_humidity_2m, cloud: nubeEfectiva(c.cloud_cover, c.cloud_cover_low, c.cloud_cover_mid, c.cloud_cover_high),
       vis_km: vis === null ? null : Math.round(vis / 100) / 10, uv: enHora("uv_index"), wind_kph: c.wind_speed_10m, gust_kph: c.wind_gusts_10m, wind_degree: c.wind_direction_10m,
       wind_dir: RUMBOS_CORTOS[Math.round((c.wind_direction_10m || 0) / 45) % 8], pressure_mb: c.pressure_msl === undefined ? null : Math.round(c.pressure_msl), precip_mm: c.precipitation,
       last_updated: String(ahora).replace("T", " "), condicion: WMO[c.weather_code] || "" } };
@@ -1579,6 +1601,7 @@ function aVivo(p, q) {
     ["lluvia", "precipitation"], ["cape", "cape"], ["cero", "freezing_level_height"], ["suelo", "soil_temperature_0cm"]].forEach(function (x) {
     v.horas[x[0]] = serie(h, x[1]);
   });
+  if (h.cloud_cover_low) v.horas.nube = (h.time || []).map(function (t, k) { return [t, nubeEfectiva(h.cloud_cover[k], h.cloud_cover_low[k], h.cloud_cover_mid[k], h.cloud_cover_high[k])]; }).filter(function (x) { return hay(x[1]); });
   if (hayValor(aire.us_aqi)) v.aire = { epa: epaDeAqi(aire.us_aqi), pm2_5: aire.pm2_5 };
   var dHoy = (di.time || []).indexOf(String(ahora).slice(0, 10));
   v.astro = { sale_sol: String((di.sunrise || [])[dHoy] || "").slice(11, 16), pone_sol: String((di.sunset || [])[dHoy] || "").slice(11, 16), fase: luna.nombre, iluminacion: luna.iluminacion };
@@ -1625,8 +1648,8 @@ function cargar(lugar) {
   UI.lugar = lugar;
   $("m-leido").textContent = "Consultando…";
   var pron = API + parametros({ latitude: lugar.lat, longitude: lugar.lon, timezone: "auto", past_days: 1, forecast_days: 7, wind_speed_unit: "kmh",
-    current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code",
-    hourly: "temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,uv_index,visibility,cape,freezing_level_height,soil_temperature_0cm",
+    current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code",
+    hourly: "temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_gusts_10m,uv_index,visibility,cape,freezing_level_height,soil_temperature_0cm",
     daily: "sunrise,sunset" });
   var aire = AIRE + parametros({ latitude: lugar.lat, longitude: lugar.lon, timezone: "auto", current: "pm2_5,us_aqi" });
   // Lo principal es el pronóstico (12 s y un reintento): se pinta apenas llega. La estación y el aire se esperan hasta 2 s, para no
