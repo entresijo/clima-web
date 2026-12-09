@@ -2498,7 +2498,7 @@ function datosAhora() {
   var ofi = oficialVigente(), dc = UI.cerca && UI.cerca.datos, niv = ofi ? (ofi.tormenta && ofi.tormenta.nivel) : (dc && dc.tormenta && dc.tormenta.nivel), rayoCerca = !ofi && dc && dc.rayos && (dc.rayos.lista || []).some(function (r) { var m = minDesde(r.hora); return r.km <= 30 && m !== null && m <= 20; });
   var tor = niv === "rojo" ? "Tormenta en la zona" : niv === "naranja" || rayoCerca ? "Tormenta cerca" : "";  // amarillo: queda el cielo del modelo; la tormenta en aproximación va en los indicadores de AHORA
   // Sin lluvia: de día manda la radiación medida; de noche, la nubosidad del modelo ponderada por capas.
-  var cr = cieloPorRadiacion(UI.estacion);
+  var cr = cieloPorRadiacion(UI.estacion, clase);
   if (!mide && !modeloLlueve && !/niebla/i.test(a.condicion || "")) {
     if (cr) clase = cr.clase;
     if (CIELO[clase]) cieloTxt = CIELO[clase];
@@ -4154,19 +4154,23 @@ function tableroQ(v, viene, radar) {
   v.appendChild(grid);
   mover(sel.fecha);
 }
-function cieloPorRadiacion(est) {
+function cieloPorRadiacion(est, base) {
   var a = est && est.a;
   if (!a || typeof a.RadiacionSolar_wm2 !== "number" || !a.UltimaActualizacion || typeof a.Latitud !== "number") return null;
   if (Date.now() - a.UltimaActualizacion > 40 * 60000) return null;
-  var t = new Date(a.UltimaActualizacion), rad = Math.PI / 180, lat = a.Latitud * rad;
-  var dia = Math.floor((t.getTime() - Date.UTC(t.getUTCFullYear(), 0, 0)) / 86400000);
-  var B = 2 * Math.PI * (dia - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
-  var decl = 23.44 * Math.sin(2 * Math.PI * (284 + dia) / 365) * rad;
-  var H = ((t.getUTCHours() * 60 + t.getUTCMinutes() + 4 * a.Longitud + eot) / 4 - 180) * rad;
-  var cz = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(H);
-  if (cz < 0.26) return null;
-  var k = a.RadiacionSolar_wm2 / (1098 * cz * Math.exp(-0.057 / cz));
-  return { k: k, clase: k >= 0.8 ? "despejado" : k >= 0.6 ? "algo" : k >= 0.4 ? "parcial" : k >= 0.2 ? "mayormente" : "cubierto" };
+  // Cielo despejado: la misma fórmula que ghi_despejado de clima.py (Haurwitz, posición del sol de Spencer).
+  var t = new Date(a.UltimaActualizacion), dia = Math.floor((t.getTime() - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000);
+  var g = 2 * Math.PI / 365 * (dia + (t.getUTCHours() - 12) / 24);
+  var decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  var eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  var H = ((t.getUTCHours() * 60 + t.getUTCMinutes() + eqt + 4 * a.Longitud) / 4 - 180) * Math.PI / 180, la = a.Latitud * Math.PI / 180;
+  var cz = Math.sin(la) * Math.sin(decl) + Math.cos(la) * Math.cos(decl) * Math.cos(H);
+  if (cz < 0.2588) return null;
+  var k = a.RadiacionSolar_wm2 / (1098 * cz * Math.exp(-0.057 / cz)), orden = ["despejado", "algo", "parcial", "mayormente", "cubierto"], i = orden.indexOf(base);
+  if (i < 0) i = 2;
+  // Umbrales de cielo_con_radiacion (clima.py): la radiación corrige la clase del modelo.
+  var clase = k >= 0.75 ? (i <= 1 ? orden[i] : "algo") : k < 0.60 ? (i >= 3 ? orden[i] : "mayormente") : k >= 0.70 ? "parcial" : (i >= 2 ? orden[i] : "parcial");
+  return { k: k, clase: clase };
 }
 var radarLeido = { cerca: null, indice: null, focos: null, rayos: {}, base: {}, en: 0, lugar: "" };
 var ALERTA_FIRMA = null;
@@ -4196,7 +4200,7 @@ var ICONOS = {
 };
 var AIRE_EPA = { 1: "Buena", 2: "Moderada", 3: "Mala para sensibles", 4: "Mala", 5: "Muy mala", 6: "Peligrosa" };
 var FRANJAS = [["Madrugada", 0, 6], ["Mañana", 6, 11], ["Mediodía", 11, 14], ["Tarde", 14, 19], ["Noche", 19, 24]];
-var CIELO = { despejado: "Despejado", algo: "Con algunas nubes", parcial: "Parcialmente nublado", mayormente: "Mayormente nublado", nublado: "Nublado", cubierto: "Cubierto" };
+var CIELO = { despejado: "Despejado", algo: "Despejado con algunas nubes", parcial: "Parcialmente nublado", mayormente: "Mayormente nublado", nublado: "Nublado", cubierto: "Cubierto" };
 var ESCALA = {
   rafaga: [[65, "amarillo"], [90, "naranja"], [110, "rojo"]],
   viento: [[55, "amarillo"], [75, "naranja"], [90, "rojo"]],
@@ -4371,8 +4375,8 @@ function empalmarTemp(v, ic, est, desfase) {
 }
 // Nubosidad que se ve desde el suelo: la nube alta (cirros) es fina y deja pasar el sol; pesa poco.
 function nubeEfectiva(total, baja, media, alta) {
-  if (![baja, media, alta].every(hay)) return total;
-  return Math.min(hay(total) ? total : 100, Math.round(baja + 0.8 * media + 0.3 * alta));
+  // 9/12: sin ponderar capas, como clima.py (la radiación medida corrige de día). Se deja la función por si vuelve.
+  return total;
 }
 function aVivo(p, q, ic, est) {
   var c = p.current || {}, h = p.hourly || {}, di = p.daily || {}, ahora = c.time, hora = String(ahora).slice(0, 13) + ":00", i = (h.time || []).indexOf(hora);
