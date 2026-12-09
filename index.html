@@ -741,8 +741,14 @@ function bloqueAhoraLocalidad() {
   if (hay(a.pressure_mb)) ind.push(indicador("presion", fmt(a.pressure_mb) + " hPa", "Presión s.n.m."));
   if (hay(mm)) ind.push(indicador("lluvia", fmt(mm) + " mm", "Llovió hoy"));
   var clase = hay(a.cloud) ? claseCielo(a.cloud) : "", lluvia = /lluv|llov|chapar|torment/i.test(a.condicion || ""), cieloTxt = a.condicion;
+  // "Llueve" solo si lo mide la estación en los últimos 20 min. Si mide 0 mm, la lluvia del modelo no se afirma; sin estación,
+  // se dice que es del modelo.
+  var estA = UI.estacion && UI.estacion.a, sabe = !!estA && typeof estA.Lluvia_mm_20min === "number", mide = sabe && estA.Lluvia_mm_20min > 0, fijo = false;
+  if (mide) { lluvia = true; cieloTxt = "Llueve"; fijo = true; }
+  else if (lluvia && sabe) { lluvia = false; if (estA.Lluvia_mm_1hs > 0) { cieloTxt = "Llovió hace poco"; fijo = true; } }
+  else if (lluvia) { cieloTxt = a.condicion + ", según el modelo"; fijo = true; }
   // Sin lluvia ni niebla: de día manda la radiación medida en la estación; de noche, la nubosidad ponderada por capas.
-  if (!lluvia && !/niebla/i.test(a.condicion || "")) { var cr = cieloPorRadiacion(UI.estacion); if (cr) clase = cr.clase; if (CIELO[clase]) cieloTxt = CIELO[clase]; }
+  if (!lluvia && !fijo && !/niebla/i.test(a.condicion || "")) { var cr = cieloPorRadiacion(UI.estacion); if (cr) clase = cr.clase; if (CIELO[clase]) cieloTxt = CIELO[clase]; }
   return el("section", { "class": "hoja bloque bloque-ahora", "aria-label": "Ahora" }, [
     el("p", { "class": "bloque-eti" }, ["AHORA ", el("span", { text: "· " + cuando })]),
     el("div", { "class": "ahora" }, [
