@@ -16,7 +16,7 @@
 <style>
 
 :root {
-  --n-amarillo: #8F6B00; --n-naranja: #B85500; --n-rojo: #C0262B; --n-violeta: #7E2F96; --n-granate: #7E0023;
+  --n-amarillo: #826000; --n-naranja: #B85500; --n-rojo: #C0262B; --n-violeta: #7E2F96; --n-granate: #7E0023;
   color-scheme: light;
   --papel: #E6EDF0; --hoja: #F7FAFB; --hoja2: #EEF3F5; --tinta: #12232B; --tinta2: #475D68;
   --tinta3: #5B6F79; --trazo: #C9D5DA; --acento: #0B6E8A; --acento-tinta: #FFFFFF;
@@ -78,9 +78,11 @@ button { cursor: pointer; }
 .nav a[aria-current="page"] { background: var(--acento); color: var(--acento-tinta); }
 .maquina { display: inline-flex; align-items: center; gap: 6px; }
 .maquina select { padding: 3px 6px; font-size: 12.5px; }
-.segmentos { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--trazo); border-radius: 7px; overflow: hidden; background: var(--hoja); }
+.segmentos { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--trazo); border-radius: 7px; background: var(--hoja); }
 .segmentos button { border: 0; background: transparent; padding: 5px 11px; font-size: 13px; color: var(--tinta2); border-right: 1px solid var(--trazo); }
-.segmentos button:last-child { border-right: 0; }
+.segmentos button:first-child { border-radius: 6px 0 0 6px; }
+.segmentos button:last-child { border-right: 0; border-radius: 0 6px 6px 0; }
+.segmentos button:focus-visible { outline-offset: -3px; }
 .segmentos button[aria-pressed="true"] { background: var(--acento); color: var(--acento-tinta); }
 
 
@@ -132,8 +134,19 @@ button { cursor: pointer; }
 .dato-txt { flex: 1; min-width: 0; }
 .dato-txt .ind-eti { font-size: 13px; }
 .dato-sub { font-size: 12px; color: var(--tinta3); line-height: 1.25; }
-.rios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
-.rio { padding: 8px 10px; border: 1px solid var(--trazo); border-left-width: 5px; border-radius: 8px; }
+.capas-ambas .radar-fondo { opacity: .5; }
+.capas-rayos .radar-fondo { visibility: hidden; }
+.capas-imagen .radar-rayos { display: none; }
+.radar-repro .radar-nucleos, .radar-repro .radar-rayos { visibility: hidden; }
+.radar-reloj-lan { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 4px 10px 5px; border: 1px solid var(--trazo); border-radius: 8px; background: var(--hoja); background: color-mix(in srgb, var(--hoja) 85%, transparent); pointer-events: none; line-height: 1.1; }
+.radar-reloj-lan b { display: block; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tinta); }
+.radar-reloj-lan small { font-size: 12px; color: var(--tinta2); }
+.radar-repro .radar-fondo { visibility: visible; opacity: 1; }
+.tormenta-titular { font-size: 19px; margin: 4px 0 2px; }
+.tormenta-nuevo { font-size: 14px; margin: 2px 0 6px; }
+.radar-lan-detalle .radar-estado { display: none; }   
+.rios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 10px; }
+.rio { padding: 8px 10px; border: 1px solid var(--trazo); border-left-width: 5px; border-radius: 8px; margin-bottom: 10px; display: grid; grid-template-rows: subgrid; grid-row: span 10; row-gap: 0; align-content: start; }
 .rio-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .rio-nom { font-size: 15px; }
 .rio-val { font-size: 18px; font-weight: 700; }
@@ -142,6 +155,8 @@ button { cursor: pointer; }
 .rio-sub { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 11px; letter-spacing: .04em; color: var(--tinta3); margin-top: 6px; }
 .rio-sub b { font-size: 12.5px; letter-spacing: .02em; }
 .rio-vel { margin-bottom: 2px; }
+.rios-control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px; }
+.rios-control .radar-barra { flex: 1 1 200px; min-width: 160px; }
 .rio-pie { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--tinta2); }
 .rio-estado { text-transform: uppercase; letter-spacing: .03em; font-size: 12px; }
 .banco-form { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin: 8px 0; }
@@ -1099,7 +1114,7 @@ pre.log { font-size: 12px; line-height: 1.5; max-height: 62vh; overflow: auto; b
 .radar-ley i { display: inline-block; vertical-align: middle; margin-right: 5px; }
 .ley-rayo { width: 6px; height: 11px; background: linear-gradient(115deg, transparent 42%, var(--n-amarillo) 42%, var(--n-amarillo) 58%, transparent 58%); }
 .ley-rayo.ley-rayo-v { background: linear-gradient(115deg, transparent 42%, var(--tinta2) 42%, var(--tinta2) 58%, transparent 58%); opacity: .7; }
-.radar-barra { display: block; width: 100%; max-width: 420px; margin: 8px auto 0; accent-color: var(--acento); min-height: 32px; }
+.radar-barra { display: block; width: 100%; max-width: 420px; margin: 8px auto 0; accent-color: var(--acento); min-height: 44px; }
 .ley-nucleo { width: 10px; height: 10px; border-radius: 50%; border: 1.6px solid var(--tinta); }
 .ley-foco { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--n-naranja); }
 .radar-anima { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
@@ -1165,7 +1180,10 @@ pre.log { font-size: 12px; line-height: 1.5; max-height: 62vh; overflow: auto; b
   .franja-hoy .indicadores, .bloque-hoy.complemento .indicadores { gap: 8px 8px; }
   .franja-hoy .ind-ico, .bloque-hoy.complemento .ind-ico { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .boton.ico.girando svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .boton.ico.girando svg { animation: none; } }
+@media (pointer: coarse) { .boton, .segmentos button, .ficha, .enlace, .md-btn { min-height: 44px; } }
+.solo-lector { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.md-btn .mini-dia > span, .mini-dia > span { display: block; }
 
 </style>
 </head>
@@ -1318,12 +1336,12 @@ function tiraDatos() {
     var tv = sat && sat.tormenta && sat.tormenta.estado !== "error" ? sat.tormenta.dato : null, dp = tv && tv.disparo;
     if (tv && dp && hay(dp.km)) tc = { km: dp.km, rumbo: dp.rumbo };
     var lugar = tc && !(tv && tv.estado === "sin_tormenta") ? "a " + Math.round(tc.km) + " km" + (tc.rumbo ? " al " + tc.rumbo : "") : "";
-    var valor = lugar || (ry || rd ? "Sin tormenta a 50 km" : "Sin datos");
+    var valor = lugar || (ry || rd ? "Sin tormenta a 60 km" : "Sin datos");
     var radarUnico = tv && dp && dp.origen === "radar" && (tv.radares_confirmados || []).length < 2;
-    var lRayos = !ry ? "Rayos: sin datos del VPS" : hayRayo ? "Rayos: " + ry.rayos_50km + " a 50 km" + (ry.rayos_20km ? ", " + ry.rayos_20km + " a 20 km" : "") + ", el más cercano a " + ry.mas_cercano_km + " km" + (ry.rumbo ? " al " + ry.rumbo : "") + (L.satelite_tendencia ? " · " + L.satelite_tendencia : "")
-      : "Rayos: ninguno a 50 km en los últimos " + (ry.ventana_min || 15) + " min";
+    var lRayos = !ry ? "Rayos: sin datos del VPS" : hayRayo ? "Rayos detectados, sin ponderar: " + (hay(ry.rayos_60km) ? ry.rayos_60km + " a 60 km" : ry.rayos_50km + " a 50 km") + (ry.rayos_20km ? ", " + ry.rayos_20km + " a 20 km" : "") + ", el más cercano a " + ry.mas_cercano_km + " km" + (ry.rumbo ? " al " + ry.rumbo : "") + (L.satelite_tendencia ? " · " + L.satelite_tendencia : "")
+      : "Rayos detectados, sin ponderar: ninguno a 60 km en los últimos " + (ry.ventana_min || 15) + " min";
     var lRadar = !rd ? "Radar: sin datos de los últimos 40 min" : rc ? ["Radar: núcleo de ", marcado("dbz", rc.nucleo_dbz, rc.nucleo_dbz + " dBZ"), " a " + Math.round(rc.nucleo_km) + " km" + (rc.rumbo ? " al " + rc.rumbo : "") + ", " + rd.cercano + (rc.tendencia ? " · " + rc.tendencia : "")]
-      : "Radar: ningún núcleo a 40 km o menos";
+      : "Radar: ningún núcleo a 60 km o menos";
     var claveT = clave("Viene de", "la capa del VPS: rayos del GOES-19 (GLM) en 15 min y radar del OHMC (WebMet) cada 10 min", "Niveles", "los calcula el VPS. Amarillo: en aproximación, 3 o más rayos a 60 km en 15 min o núcleo a 60 km o menos confirmado por dos radares en la misma zona (desde el 23/11; antes, 50 y 40 km); naranja: a 20 km o menos; rojo: en la zona, a 10 km o menos. Un radar solo ya no confirma",
         "Limitación", "el haz del radar pasa alto, la sierra puede tapar y un solo radar puede dar ecos falsos de 60 a 70 dBZ", "Tendencia", "comparando con la lectura anterior", "Hace", (sat && sat.rayos ? sat.rayos.hace_min + " min los rayos" : "") + (rd ? ", radar de las " + String(rd.hora).slice(11, 16) : ""));
     poner("Tormenta", "rayo", conNivel(nivelT, valor, claveT), nivelT ? NIVEL_TORMENTA[nivelT] : "Tormenta", el("span", {}, [el("div", {}, lRayos), el("div", {}, lRadar), radarUnico ? el("div", { text: "Radar único: no se puede descartar eco falso." }) : null]), claveT);
@@ -1537,7 +1555,8 @@ function colorDe(tipo, v) {
 function marcado(tipo, v, texto) {
   var c = colorDe(tipo, v);
   if (!c) return texto;
-  return el("span", { "class": "nivel nivel-" + c, "data-clave": clave(NOMBRE_ESCALA[tipo], escalaDe(tipo).map(function (x) { return x[1] + " " + x[0]; }).join(", "), "Alcance", "marca el dato: no es una alerta oficial") }, texto);
+  return el("span", { "class": "nivel nivel-" + c, "data-clave": clave(NOMBRE_ESCALA[tipo], escalaDe(tipo).map(function (x) { return x[1] + " " + x[0]; }).join(", "), "Alcance", "marca el dato: no es una alerta oficial") },
+    [].concat(texto, [el("span", { "class": "solo-lector", text: " (nivel " + c + ")" })]));
 }
 function marcaTemp(v, texto) { return marcado(colorDe("frio", v) ? "frio" : "calor", v, texto); }
 function etiquetaDia(d) {
@@ -1632,9 +1651,16 @@ function datosAyer() {
   var filas = H_.filas.filter(function (x) { return x[ix.fecha] === f; });
   if (!filas.length || ix.ohmc_max_dia === undefined) return null;
   var u = filas[filas.length - 1];
-  function num(c) { var n = parseFloat(u[ix[c]]); return isNaN(n) ? null : n; }
+  // De todas las corridas del día, no de la última: si la última no trajo el dato de la estación, ayer figuraba "sin dato" (1/12:
+  // 35°/21° y la lluvia aparecían "sin dato" aunque estaban en el historial). El máximo, el mínimo y la lluvia acumulada del día.
+  function de_(c) { return filas.map(function (x) { return parseFloat(x[ix[c]]); }).filter(function (n) { return !isNaN(n); }); }
+  function num(c, f) { var v = de_(c); return v.length ? f.apply(null, v) : null; }
   var rafagas = filas.map(function (x) { return parseFloat(x[ix.ohmc_rafaga]); }).filter(function (n) { return !isNaN(n); });
-  return { max: num("ohmc_max_dia"), min: num("ohmc_min_dia"), mm: num("ohmc_lluvia_dia"),
+  // Si el día entero no trae el máximo y el mínimo de la estación (el 30/11 ninguna de las 23 corridas los trajo), se sacan de las
+  // temperaturas por hora medidas. La lluvia no tiene reemplazo honesto: queda "sin dato".
+  var mx = num("ohmc_max_dia", Math.max), mn = num("ohmc_min_dia", Math.min), deMuestras = false;
+  if (mx === null || mn === null) { var tm = num("ohmc_temp", Math.max); if (tm !== null) { mx = mx === null ? tm : mx; mn = mn === null ? num("ohmc_temp", Math.min) : mn; deMuestras = true; } }
+  return { max: mx, min: mn, deMuestras: deMuestras, mm: num("ohmc_lluvia_dia", Math.max),
     rafaga: rafagas.length ? Math.max.apply(null, rafagas) : null, muestras: filas.length, hasta: parseInt(u[ix.hora], 10) };
 }
 function bloqueAyer() {
@@ -1650,6 +1676,7 @@ function bloqueAyer() {
   if (ay.rafaga !== null) ind.push(indicador("viento", marcado("rafaga", ay.rafaga, Math.round(ay.rafaga) + " km/h"), "Ráfaga mayor"));
   sec.appendChild(el("div", { "class": "indicadores", "data-clave": cl }, ind));
   if (ay.muestras < 24) sec.appendChild(el("p", { "class": "ind-eti", style: "margin:6px 0 0", text: ay.muestras + " de 24 muestras por hora" }));
+  if (ay.deMuestras) sec.appendChild(el("p", { "class": "ind-eti", style: "margin:2px 0 0", text: "Máxima y mínima de las temperaturas por hora medidas: la estación no trajo las del día." }));
   return sec;
 }
 function extrasDeHoras(V) {
@@ -2314,6 +2341,13 @@ function cifraHoy(x) {
   else if (!hay(mt) && hay(ya) && (c.valor === null || mejor(ya, c.valor))) { c.valor = ya; c.nota = "ya pasó, según el modelo"; }
   var todo = x.dia.concat(hay(mt) ? [mt] : []);
   c.otra = tarde ? Math.max.apply(null, todo) : Math.min.apply(null, todo);
+  // Solo el panel LAN (la página pública define PAGINA_PUBLICA): la máxima y la mínima del día incluyen lo que la estación ya midió
+  // en el día, no solo la temperatura de ahora. El 1/12 decía "Mínima del día 20°" cuando la estación había medido 15,6°.
+  if (!UI.loc && !window.PAGINA_PUBLICA) {
+    var dd = L.datos || {}, mp = tarde ? dd.ohmc_min_dia : dd.ohmc_max_dia, mo = tarde ? dd.ohmc_max_dia : dd.ohmc_min_dia;
+    if (hay(mp) && (c.valor === null || mejor(mp, c.valor))) { c.valor = mp; c.nota = "ya se midió · en " + (med.fuente || "la estación"); }
+    if (hay(mo)) c.otra = tarde ? Math.max(c.otra, mo) : Math.min(c.otra, mo);
+  }
   return c;
 }
 function contenidoHoy(x, op) {
@@ -2444,9 +2478,12 @@ function datosAhora() {
   var med = medicion(), V = vivoV(), a = V.actual || {}, hoy = String(V.capturado).slice(0, 10);
   if (!UI.loc) {
     var d = L.datos || {}, dir = String(d.viento_dir || "").toLowerCase();
-    return { temp: d.temp, med: med, cielo: CIELO[d.nube_clase] || d.cond_txt || "", icono: iconoCielo(d.nube_clase, d.estado), hum: d.hum, viento: d.viento,
-      dir: dir ? "del " + dir : "", rafaga: d.rafaga, presion: d.presion, llovio: d.precip_dia,
-      lloviendo: /lluv|llov/.test(String(d.estado)) && d.estado !== "sin_lluvia", modelo: a.temp_c, vientoMedido: med.medido };
+    // El bloque dice "medido": humedad, viento y ráfaga son los de la estación OHMC cuando los hay (el 1/12 mostraba 10 km/h
+    // "medido" cuando la estación midió 4,8). Solo la presión sigue siendo del boletín.
+    var hMed = hay(d.ohmc_hum), vMed = hay(d.ohmc_viento), rMed = hay(d.ohmc_rafaga);
+    return { temp: d.temp, med: med, cielo: CIELO[d.nube_clase] || d.cond_txt || "", icono: iconoCielo(d.nube_clase, d.estado), hum: hMed ? d.ohmc_hum : d.hum, viento: vMed ? d.ohmc_viento : d.viento,
+      dir: dir ? "del " + dir : "", rafaga: rMed ? d.ohmc_rafaga : d.rafaga, presion: d.presion, llovio: d.precip_dia,
+      lloviendo: /lluv|llov/.test(String(d.estado)) && d.estado !== "sin_lluvia", modelo: a.temp_c, vientoMedido: med.medido && vMed, humMedida: hMed, rafagaMedida: rMed, esLAN: true };
   }
   var llovio = ((V.horas || {}).lluvia || []).filter(function (p) { return p[0].slice(0, 10) === hoy && p[0] <= String(V.capturado); }).reduce(function (x, p) { return x + p[1]; }, 0);
   var clase = hay(a.cloud) ? claseCielo(a.cloud) : "", llueve = /lluv|llovizna|chapar|torment/i.test(a.condicion || "") || a.precip_mm >= 0.2;
@@ -2460,11 +2497,17 @@ function datosAhora() {
   // 20 min, el cielo no puede decir "Despejado". El 22/11 decía "Despejado" con 453 rayos a 60 km (pregunta del usuario, 23/11).
   var ofi = oficialVigente(), dc = UI.cerca && UI.cerca.datos, niv = ofi ? (ofi.tormenta && ofi.tormenta.nivel) : (dc && dc.tormenta && dc.tormenta.nivel), rayoCerca = !ofi && dc && dc.rayos && (dc.rayos.lista || []).some(function (r) { var m = minDesde(r.hora); return r.km <= 30 && m !== null && m <= 20; });
   var tor = niv === "rojo" ? "Tormenta en la zona" : niv === "naranja" || rayoCerca ? "Tormenta cerca" : "";  // amarillo: queda el cielo del modelo; la tormenta en aproximación va en los indicadores de AHORA
+  // Sin lluvia: de día manda la radiación medida; de noche, la nubosidad del modelo ponderada por capas.
+  var cr = cieloPorRadiacion(UI.estacion);
+  if (!mide && !modeloLlueve && !/niebla/i.test(a.condicion || "")) {
+    if (cr) clase = cr.clase;
+    if (CIELO[clase]) cieloTxt = CIELO[clase];
+  }
   if (tor) { cieloTxt = tor; clase = "tormenta"; }
   // Llueve: lo dice el boletín (con su hora) o lo mide la estación; lo que diga el modelo no alcanza para afirmarlo.
   var llueveOf = !!(ofi && ofi.lluvia && ofi.lluvia.llueve), fuenteLluvia = llueveOf && !mide ? "según el boletín de las " + dosHoras(ofi.generado) : "";
   if (llueveOf && !tor) { cieloTxt = "Llueve"; llueve = true; }
-  return { temp: med.medido && hay(med.temp) ? med.temp : a.temp_c, med: med, cielo: cieloTxt, icono: tor ? "rayo" : iconoCielo(clase, mide || llueveOf || (modeloLlueve && !sabe) ? "lluvia" : ""), fuenteLluvia: fuenteLluvia, hum: a.humidity,
+  return { temp: med.medido && hay(med.temp) ? med.temp : a.temp_c, med: med, cielo: cieloTxt, icono: tor ? "rayo" : iconoCielo(clase, mide || llueveOf || (modeloLlueve && !sabe) ? "lluvia" : ""), fuenteLluvia: fuenteLluvia, cieloMedido: !!(cr && !mide && !modeloLlueve), kSol: cr ? cr.k : null, hum: a.humidity,
     lluviaModelo: modeloLlueve && !mide && !hacePoco, sinLluviaMedida: sabe && !mide, lluviaHora: hacePoco ? med.lluvia_1h : null,
     viento: med.medido && hay(med.viento) ? med.viento : a.wind_kph, vientoMedido: med.medido && hay(med.viento), dir: a.wind_dir ? "del " + a.wind_dir : "",
     rafaga: a.gust_kph, presion: a.pressure_mb, llovio: med.medido && hay(med.lluvia_dia) ? med.lluvia_dia : llovio, lloviendo: llueve, modelo: a.temp_c };
@@ -2539,7 +2582,11 @@ function datosEnLinea(A, x) {
   if (hay(A.presion)) it.push([negrita(fmt(A.presion) + " hPa"), " s.n.m."]);
   if (hay(A.llovio)) it.push(["llovió hoy ", negrita(mm1(A.llovio)), A.med.medido && hay(A.med.lluvia_dia) ? el("span", { "class": "ind-medido", text: " medido" }) : " (estimado)"]);
   var nodos = it.map(function (z) { return el("span", {}, z); });
-  if (A.med.medido) nodos.push(el("span", { "class": "nota-mod", text: "Humedad, " + (A.vientoMedido ? "ráfagas" : "viento") + " y presión: del modelo." }));
+  if (A.med.medido) {
+    var delModelo = A.esLAN ? [A.humMedida ? "" : "humedad", A.vientoMedido ? "" : "viento", A.rafagaMedida ? "" : "ráfaga", "presión"].filter(Boolean)
+      : ["humedad", A.vientoMedido ? "ráfagas" : "viento", "presión"];
+    nodos.push(el("span", { "class": "nota-mod", text: delModelo.join(", ").replace(/, ([^,]*)$/, " y $1") + ": del " + (A.esLAN ? "boletín" : "modelo") + "." }));
+  }
   return el("div", { "class": "ah-datos" }, nodos);
 }
 function curvaDia(A, horas) {
@@ -2663,9 +2710,12 @@ function bloqueVariante(v, movil, fijas) {
 }
 function bandaAlertas(s) {
   var l = s.alertas_lista || [], t = s.alertas_textos || {};
-  if (!l.length) return s.alerta ? el("div", { "class": "banda-alerta", role: "alert" }, [el("b", { text: "▲ ALERTA" }), el("span", { text: s.alerta })]) : null;
+  // role="alert" hace que el lector anuncie lo que se inserta: si el contenido es el mismo que en el pintado anterior, va sin rol.
+  var firma = JSON.stringify([s.alerta || "", l.map(function (a) { return [a.evento, a.severity, a.onset, a.expires]; })]), rol = firma !== ALERTA_FIRMA ? "alert" : "region";
+  ALERTA_FIRMA = firma;
+  if (!l.length) return s.alerta ? el("div", { "class": "banda-alerta", role: rol, "aria-label": "Alerta" }, [el("b", { text: "▲ ALERTA" }), el("span", { text: s.alerta })]) : null;
   var nivel = { minor: ["amarilla", "amarillo"], moderate: ["amarilla", "amarillo"], severe: ["naranja", "naranja"], extreme: ["roja", "rojo"] };
-  return el("div", { "class": "banda-alerta", role: "alert", style: "display:block" }, l.map(function (a) {
+  return el("div", { "class": "banda-alerta", role: rol, "aria-label": "Alertas", style: "display:block" }, l.map(function (a) {
     var n = nivel[a.severity] || ["", "amarillo"], txt = t[a.evento + "|" + a.severity] || {}, desc = a.descripcion || txt.descripcion, zona = (Array.isArray(a.zona) ? a.zona.join(", ") : a.zona) || txt.zona;
     var d = el("details", { "class": "alerta-una" }, [
       el("summary", {}, [el("b", { "class": "nivel nivel-" + n[1], text: "▲ Alerta " + n[0] }), " por " + String(a.evento || "").toLowerCase() + (a.granizo === true || a.granizo === "True" ? ", con granizo" : ""),
@@ -2891,7 +2941,7 @@ function radarEsquema(datos, op) {
   var centro = (d.centro && d.centro.nombre) || "La Población";
   sec.appendChild(el("div", { "class": "radar-cab" }, [
     el("p", { "class": "radar-estado din" + (est.nivel ? " nivel-" + est.nivel : "") }, [est.nivel ? el("span", { "class": "radar-punto", "aria-hidden": "true" }) : null, est.texto]),
-    el("p", { "class": "radar-donde", text: "Alrededor de " + centro + (op.distanciaLugarKm >= 2 ? ", a " + Math.round(op.distanciaLugarKm) + " km del lugar elegido" : "") + " · esquema, no es un mapa" })]));
+    op.sinDonde ? null : el("p", { "class": "radar-donde", text: "Alrededor de " + centro + (op.distanciaLugarKm >= 2 ? ", a " + Math.round(op.distanciaLugarKm) + " km del lugar elegido" : "") + " · esquema, no es un mapa" })]));
   // Un cuadrado de 2 × R km, norte arriba: 300 unidades = 2R km.
   var L = 300, K = L / (2 * R), C = L / 2;
   function XY(km, g) { var a = (g || 0) * Math.PI / 180; return [C + Math.sin(a) * km * K, C - Math.cos(a) * km * K]; }
@@ -2914,7 +2964,7 @@ function radarEsquema(datos, op) {
       puestas.push([l.dx, l.dy]);
       var q = XYd(l.dx, l.dy);
       gb.appendChild(svg("circle", { cx: q[0], cy: q[1], r: 1.6, fill: "var(--tinta3)" }));
-      var t = svg("text", { x: q[0] + 4, y: q[1] + 3.5, "font-size": 10.5, fill: "var(--tinta3)", opacity: 0.8 }); t.textContent = l.n; gb.appendChild(t);
+      var t = svg("text", { x: q[0] + 4, y: q[1] + 3.5, "font-size": 11.5, fill: "var(--tinta2)" }); t.textContent = l.n; gb.appendChild(t);
     });
   }
   s.appendChild(gb);
@@ -2928,7 +2978,7 @@ function radarEsquema(datos, op) {
   });
   s.appendChild(svg("circle", { cx: C, cy: C, r: 3, fill: "var(--tinta)" }));
   // Focos y núcleos son de ahora: van en su grupo, que se oculta al mirar un tramo pasado de rayos.
-  var gA = svg("g", {});
+  var gA = svg("g", { "class": "radar-nucleos" });
   // Focos: triángulo de trazo, del color de su nivel.
   var fo = d.focos, colF = fo && fo.nivel ? "var(--n-" + fo.nivel + ")" : "var(--n-naranja)";
   ((fo && fo.lista) || []).forEach(function (f) {
@@ -2951,7 +3001,7 @@ function radarEsquema(datos, op) {
   });
   // Rayos: cruces chicas, más grandes cuantos más hay en la celda, que se apagan con la antigüedad.
   s.appendChild(gA);
-  var gR = svg("g", {});
+  var gR = svg("g", { "class": "radar-rayos" });
   // Todos son rayos, con la misma marca (usuario, 16/11): los de los últimos 20 min, en amarillo; los anteriores,
   // más chicos y tenues. El tamaño dice cuántos hubo en la celda. Corridos dentro de su celda (5 km), para
   // que no se lea como cuadrícula. Los viejos se dibujan primero: los nuevos quedan arriba.
@@ -2983,8 +3033,10 @@ function radarEsquema(datos, op) {
     // La barra: cada paso es un tramo de 10 minutos; el último, la vista de siempre (la última hora).
     var barra = el("input", { type: "range", min: 0, max: cu.length, step: 1, "class": "radar-barra", "aria-label": "Hora de los rayos" });
     barra.value = cu.length;
+    barra.setAttribute("aria-valuetext", "ahora");
     function mostrar(k) {
       k_ = k; barra.value = k;
+      barra.setAttribute("aria-valuetext", k >= cu.length ? "ahora" : dosHoras(cu[k].t));
       if (typeof op.alTiempo === "function") op.alTiempo(k >= cu.length ? null : cu[k].t);   // el panel LAN mueve su imagen del radar con los rayos
       gA.setAttribute("visibility", k >= cu.length ? "visible" : "hidden");
       if (k >= cu.length) { hora_.textContent = ""; pintarRayos(ra && ra.lista); return; }
@@ -3170,7 +3222,7 @@ function tablaFranjasT(dias, hAhora) {
   var CORTO = ["Madrug.", "Mañana", "Mediod.", "Tarde", "Noche"];
   return el("table", { "class": "franjas t" }, [
     el("thead", {}, el("tr", {}, [el("th", { "aria-label": "Día" })].concat(FRANJAS.map(function (fr, j) {
-      return el("th", { title: fr[0] + ", " + fr[1] + " a " + fr[2] + " h" }, [CORTO[j] || fr[0], el("small", { text: fr[1] + "-" + fr[2] })]);
+      return el("th", { title: fr[0] + ", " + fr[1] + " a " + fr[2] + " h" }, [CORTO[j] && CORTO[j] !== fr[0] ? el("abbr", { title: fr[0], "aria-label": fr[0], text: CORTO[j] }) : (CORTO[j] || fr[0]), el("small", { text: fr[1] + "-" + fr[2] })]);
     })))),
     el("tbody", {}, dias.map(function (d) {
       var tope = Math.max.apply(null, d.celdas.map(function (x) { return x.prob === null ? 0 : x.prob; }));
@@ -3235,11 +3287,11 @@ function iconoDiaH(fecha, mm) {
   return c === "despejado" || c === "algo" ? "sol" : "nube";
 }
 function miniDia(d, rotulo, primero) {
-  return el("div", { "class": "mini-dia" + (primero ? " primero" : "") }, [
-    el("div", { "class": "md-rot", text: rotulo }), icono(iconoDiaH(d.fecha, d.mm), 22),
-    el("div", { "class": "md-t din" }, d.max === null ? "—" : [marcado("calor", d.max, Math.round(d.max) + "°"), el("small", {}, [" / ", marcado("frio", d.min, Math.round(d.min) + "°")])]),
-    el("div", { "class": "md-mm" }, d.mm >= 0.1 ? marcado("lluvia", d.mm, mm1(d.mm)) : ""),
-    el("div", { "class": "md-mm" }, d.rafaga >= 50 ? ["ráf. ", marcado("rafaga", d.rafaga, String(Math.round(d.rafaga)))] : "")]);
+  return el("span", { "class": "mini-dia" + (primero ? " primero" : "") }, [
+    el("span", { "class": "md-rot", text: rotulo }), icono(iconoDiaH(d.fecha, d.mm), 22),
+    el("span", { "class": "md-t din" }, d.max === null ? el("span", { "aria-label": "sin dato", text: "—" }) : [marcado("calor", d.max, Math.round(d.max) + "°"), el("small", {}, [" / ", marcado("frio", d.min, Math.round(d.min) + "°")])]),
+    el("span", { "class": "md-mm" }, d.mm >= 0.1 ? marcado("lluvia", d.mm, mm1(d.mm)) : ""),
+    el("span", { "class": "md-mm" }, d.rafaga >= 50 ? [el("abbr", { title: "ráfaga", text: "ráf." }), " ", marcado("rafaga", d.rafaga, String(Math.round(d.rafaga)))] : "")]);
 }
 function tableroI(v, viene, radar, primero) {
   var V = vivoV(), A = datosAhora(), horas = horasQueVienen(), x = datosHoy(), modo = UI.modoTiempo === "franjas" ? "franjas" : "hora";
@@ -3957,7 +4009,7 @@ function ahoraQ(A, V, hoy) {
     hay(hoy.min) ? infoQ(el("span", {}, [flechaI(false), marcaTemp(hoy.min, Math.round(hoy.min) + "°")]), "Mínima prevista") : null]);
   return el("div", { "class": "q-ahora" }, [
     el("div", { "class": "q-ahora-cab" }, [el("div", { "class": "q-temp din" }, hay(A.temp) ? marcaTemp(A.temp, Math.round(A.temp) + "°") : "—"),
-      el("div", { "class": "q-cielo" }, [icono(A.icono, 34), el("span", { text: A.cielo || "" }), mm])]),
+      el("div", { "class": "q-cielo" }, [icono(A.icono, 34), infoQ(el("span", { text: A.cielo || "" }), A.cieloMedido ? "Cielo según la radiación solar medida en la estación: " + Math.round(A.kSol * 100) + " % de la de cielo despejado." : "Cielo según el modelo (Open-Meteo); la nube alta y fina pesa poco."), mm])]),
     medicion, med.length ? el("div", { "class": "q-medidos" }, med) : null]);
 }
 function avisosQ(A, V) {
@@ -4102,7 +4154,22 @@ function tableroQ(v, viene, radar) {
   v.appendChild(grid);
   mover(sel.fecha);
 }
+function cieloPorRadiacion(est) {
+  var a = est && est.a;
+  if (!a || typeof a.RadiacionSolar_wm2 !== "number" || !a.UltimaActualizacion || typeof a.Latitud !== "number") return null;
+  if (Date.now() - a.UltimaActualizacion > 40 * 60000) return null;
+  var t = new Date(a.UltimaActualizacion), rad = Math.PI / 180, lat = a.Latitud * rad;
+  var dia = Math.floor((t.getTime() - Date.UTC(t.getUTCFullYear(), 0, 0)) / 86400000);
+  var B = 2 * Math.PI * (dia - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  var decl = 23.44 * Math.sin(2 * Math.PI * (284 + dia) / 365) * rad;
+  var H = ((t.getUTCHours() * 60 + t.getUTCMinutes() + 4 * a.Longitud + eot) / 4 - 180) * rad;
+  var cz = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(H);
+  if (cz < 0.26) return null;
+  var k = a.RadiacionSolar_wm2 / (1098 * cz * Math.exp(-0.057 / cz));
+  return { k: k, clase: k >= 0.8 ? "despejado" : k >= 0.6 ? "algo" : k >= 0.4 ? "parcial" : k >= 0.2 ? "mayormente" : "cubierto" };
+}
 var radarLeido = { cerca: null, indice: null, focos: null, rayos: {}, base: {}, en: 0, lugar: "" };
+var ALERTA_FIRMA = null;
 var NIVEL_ESTADO = { sin_tormenta: null, acercandose: "amarillo", cerca: "naranja", en_zona: "rojo" };
 var RADIO_RADAR = 60;
 var ICONOS = {
@@ -4302,12 +4369,17 @@ function empalmarTemp(v, ic, est, desfase) {
   var d = new Date(t0);
   v.empalme = { hora: ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2), dif: Math.round(dif * 10) / 10 };
 }
+// Nubosidad que se ve desde el suelo: la nube alta (cirros) es fina y deja pasar el sol; pesa poco.
+function nubeEfectiva(total, baja, media, alta) {
+  if (![baja, media, alta].every(hay)) return total;
+  return Math.min(hay(total) ? total : 100, Math.round(baja + 0.8 * media + 0.3 * alta));
+}
 function aVivo(p, q, ic, est) {
   var c = p.current || {}, h = p.hourly || {}, di = p.daily || {}, ahora = c.time, hora = String(ahora).slice(0, 13) + ":00", i = (h.time || []).indexOf(hora);
   function enHora(col) { return i >= 0 && h[col] ? h[col][i] : null; }
   var vis = enHora("visibility"), aire = (q && q.current) || {}, luna = faseLunar(new Date());
   var v = { capturado: ahora, horas: {}, wa_horas: [], hora_pico: null, prob_pico: null, aire: {}, astro: {},
-    actual: { temp_c: c.temperature_2m, feelslike_c: c.apparent_temperature, dewpoint_c: enHora("dew_point_2m"), humidity: c.relative_humidity_2m, cloud: c.cloud_cover,
+    actual: { temp_c: c.temperature_2m, feelslike_c: c.apparent_temperature, dewpoint_c: enHora("dew_point_2m"), humidity: c.relative_humidity_2m, cloud: nubeEfectiva(c.cloud_cover, c.cloud_cover_low, c.cloud_cover_mid, c.cloud_cover_high), cloud_total: c.cloud_cover,
       vis_km: vis === null ? null : Math.round(vis / 100) / 10, uv: enHora("uv_index"), wind_kph: c.wind_speed_10m, gust_kph: c.wind_gusts_10m, wind_degree: c.wind_direction_10m,
       wind_dir: RUMBOS_CORTOS[Math.round((c.wind_direction_10m || 0) / 45) % 8], pressure_mb: c.pressure_msl === undefined ? null : Math.round(c.pressure_msl), precip_mm: c.precipitation,
       last_updated: String(ahora).replace("T", " "), condicion: WMO[c.weather_code] || "" } };
@@ -4315,6 +4387,7 @@ function aVivo(p, q, ic, est) {
     ["lluvia", "precipitation"], ["cape", "cape"], ["cero", "freezing_level_height"], ["suelo", "soil_temperature_0cm"]].forEach(function (x) {
     v.horas[x[0]] = serie(h, x[1]);
   });
+  if (h.cloud_cover_low) v.horas.nube = (h.time || []).map(function (t, k) { return [t, nubeEfectiva(h.cloud_cover[k], h.cloud_cover_low[k], h.cloud_cover_mid[k], h.cloud_cover_high[k])]; }).filter(function (x) { return hay(x[1]); });
   empalmarTemp(v, ic, est, (p.utc_offset_seconds || 0) * 1000);
   if (hayValor(aire.us_aqi)) v.aire = { epa: epaDeAqi(aire.us_aqi), pm2_5: aire.pm2_5 };
   var dHoy = (di.time || []).indexOf(String(ahora).slice(0, 10));
@@ -4369,8 +4442,8 @@ function cargar(lugar) {
   $("m-leido").textContent = "Consultando…";
   $("b-actualizar").classList.add("girando");
   var pron = API + parametros({ latitude: lugar.lat, longitude: lugar.lon, timezone: "auto", past_days: 1, forecast_days: 7, wind_speed_unit: "kmh",
-    current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code",
-    hourly: "temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,uv_index,visibility,cape,freezing_level_height,soil_temperature_0cm",
+    current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code",
+    hourly: "temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_gusts_10m,uv_index,visibility,cape,freezing_level_height,soil_temperature_0cm",
     daily: "sunrise,sunset" });
   var icon = API + parametros({ latitude: lugar.lat, longitude: lugar.lon, timezone: "auto", past_days: 1, forecast_days: 7, models: "icon_seamless", hourly: "temperature_2m" });
   var aire = AIRE + parametros({ latitude: lugar.lat, longitude: lugar.lon, timezone: "auto", current: "pm2_5,us_aqi" });
