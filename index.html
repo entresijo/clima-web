@@ -747,8 +747,8 @@ function bloqueAhoraLocalidad() {
   if (mide) { lluvia = true; cieloTxt = "Llueve"; fijo = true; }
   else if (lluvia && sabe) { lluvia = false; if (estA.Lluvia_mm_1hs > 0) { cieloTxt = "Llovió hace poco"; fijo = true; } }
   else if (lluvia) { cieloTxt = a.condicion + ", según el modelo"; fijo = true; }
-  // Sin lluvia ni niebla: de día manda la radiación medida en la estación; de noche, la nubosidad ponderada por capas.
-  if (!lluvia && !fijo && !/niebla/i.test(a.condicion || "")) { var cr = cieloPorRadiacion(UI.estacion, clase); if (cr) clase = cr.clase; if (CIELO[clase]) cieloTxt = CIELO[clase]; }
+  // Sin lluvia ni niebla: cortes 20/50/70/95 de clima.py (CIELO_CLASES) y, de día, la radiación medida corrige la clase.
+  if (!lluvia && !fijo && !/niebla/i.test(a.condicion || "")) { if (hay(a.cloud)) clase = claseAhora(a.cloud); var cr = cieloPorRadiacion(UI.estacion, clase); if (cr) clase = cr.clase; if (CIELO[clase]) cieloTxt = CIELO[clase]; }
   return el("section", { "class": "hoja bloque bloque-ahora", "aria-label": "Ahora" }, [
     el("p", { "class": "bloque-eti" }, ["AHORA ", el("span", { text: "· " + cuando })]),
     el("div", { "class": "ahora" }, [
@@ -1580,7 +1580,13 @@ function nubeEfectiva(total, baja, media, alta) {
   return total;
 }
 // Cielo observado de día: radiación solar medida en la estación contra la de cielo despejado (índice de claridad).
-function cieloPorRadiacion(est, base) {
+// Clase del cielo de ahora con los cortes de CIELO_CLASES de clima.py (o los vigentes que manda el boletín).
+function claseAhora(n, cortes) {
+  var c = cortes && cortes.length >= 4 ? cortes : [20, 50, 70, 95], nom = ["despejado", "algo", "parcial", "mayormente"];
+  for (var i = 0; i < 4; i++) if (n < c[i]) return nom[i];
+  return "cubierto";
+}
+function cieloPorRadiacion(est, base, crit) {
   var a = est && est.a;
   if (!a || typeof a.RadiacionSolar_wm2 !== "number" || !a.UltimaActualizacion || typeof a.Latitud !== "number") return null;
   if (Date.now() - a.UltimaActualizacion > 40 * 60000) return null;
@@ -1595,7 +1601,8 @@ function cieloPorRadiacion(est, base) {
   var k = a.RadiacionSolar_wm2 / (1098 * cz * Math.exp(-0.057 / cz)), orden = ["despejado", "algo", "parcial", "mayormente", "cubierto"], i = orden.indexOf(base);
   if (i < 0) i = 2;
   // Umbrales de cielo_con_radiacion (clima.py): la radiación corrige la clase del modelo.
-  var clase = k >= 0.75 ? (i <= 1 ? orden[i] : "algo") : k < 0.60 ? (i >= 3 ? orden[i] : "mayormente") : k >= 0.70 ? "parcial" : (i >= 2 ? orden[i] : "parcial");
+  var cr_ = crit || {}, pa = hay(cr_.rad_sol_parejo) ? cr_.rad_sol_parejo : 0.75, pm = hay(cr_.rad_sol_medio) ? cr_.rad_sol_medio : 0.70, pt = hay(cr_.rad_sol_tapado) ? cr_.rad_sol_tapado : 0.60;
+  var clase = k >= pa ? (i <= 1 ? orden[i] : "algo") : k < pt ? (i >= 3 ? orden[i] : "mayormente") : k >= pm ? "parcial" : (i >= 2 ? orden[i] : "parcial");
   return { k: k, clase: clase };
 }
 function aVivo(p, q) {
